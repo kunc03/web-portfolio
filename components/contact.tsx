@@ -21,7 +21,7 @@ export default function Contact() {
     <motion.section
       id="contact"
       ref={ref}
-      className="mb-20 sm:mb-28 w-[min(100%,38rem)] scroll-mt-28 text-center relative"
+      className="mb-16 sm:mb-28 w-full max-w-[38rem] scroll-mt-28 text-center relative"
       initial={{
         opacity: 0,
       }}
@@ -35,9 +35,9 @@ export default function Contact() {
     >
       <SectionHeading>Contact me</SectionHeading>
 
-      <p className="text-gray-700 dark:text-gray-300 -mt-6">
+      <p className="text-sm sm:text-base text-gray-700 dark:text-gray-300 -mt-2 sm:-mt-4 break-words">
         Please contact me directly at{' '}
-        <a className="underline text-gray-900 dark:text-white" href="mailto:baguskuncoro003@gmail.com">
+        <a className="underline text-gray-900 dark:text-white inline-block" href="mailto:baguskuncoro003@gmail.com">
           baguskuncoro003@gmail.com
         </a>{' '}
         or through this form.

@@ -5,109 +5,195 @@ import type { StaticImageData } from 'next/image';
 export type ProjectItem = {
   id: number;
   title: string;
+  category: string;
+  role: string;
+  clientLabel: string;
   description: string;
+  highlights: string[];
   tags: string[];
   imageKey: string;
-  imageUrl: StaticImageData;
+  imageUrl: StaticImageData | null;
   linkUrl: string;
+  ctaLabel: string;
+  isFeatured: boolean;
   sortOrder: number;
   isVisible: boolean;
 };
 
 type StoredProject = Omit<ProjectItem, 'imageUrl'>;
 
-const DEFAULT_PROJECTS: Array<Omit<StoredProject, 'id'>> = [
+export const CV_FEATURED_PROJECTS: Array<Omit<StoredProject, 'id' | 'sortOrder'>> = [
   {
-    title: 'Aichi Gurutto',
-    description: 'An interactive gacha web app, allowing users to earn points and unlock characters for voucher rewards.',
-    tags: ['Nuxt.js', 'Tailwind CSS', 'Pinia', 'Service Workers', 'PrimeVue', 'Swiper'],
-    imageKey: 'aichiGurutto',
-    linkUrl: 'https://aichi-gurutto.dela-kuji.jp/',
-    sortOrder: 1,
+    title: 'Configurable Gamification & Event Platform',
+    category: 'Production',
+    role: 'Lead Frontend & Full-Stack Contributor',
+    clientLabel: '7+ Live Japan Campaigns · NDA',
+    description:
+      'Dynamically configurable gacha/spin gamification platform powering 7+ live regional tourism, shopping-district, and corporate exhibition campaigns across Japan.',
+    highlights: [
+      'Implemented interactive spin animations with double-trigger prevention, one-time attribution surveys, and Mapbox GL event maps.',
+      'Built real-time monitoring dashboards (Echo/Pusher), SSR Open Graph sharing, Service Worker media caching, and 6-locale i18n.',
+      'Delivered Laravel backend upgrades including signed streaming CSV exports (100k+ rows), dynamic level-cap migration, and Docker/FrankenPHP hardening.',
+    ],
+    tags: ['Nuxt 3/4', 'Vue 3', 'TypeScript', 'PrimeVue 4', 'Pinia', 'Tailwind CSS', 'Laravel', 'Mapbox GL', 'Service Workers', 'i18n'],
+    imageKey: 'none',
+    linkUrl: '',
+    ctaLabel: 'Confidential / NDA',
+    isFeatured: true,
     isVisible: true,
   },
   {
-    title: 'Rogaining Endoji',
-    description: 'A custom gacha app, combining exploration with point-based rewards and collectible characters.',
-    tags: ['Nuxt.js', 'Tailwind CSS', 'Pinia', 'Service Workers', 'PrimeVue', 'Swiper'],
-    imageKey: 'gachaRogaining',
-    linkUrl: 'https://rogaining-endoji.dela-kuji.jp/',
-    sortOrder: 2,
+    title: 'Multilingual E-Commerce & QR-Agent Platform',
+    category: 'Production',
+    role: 'Primary Frontend Developer (570+ Commits)',
+    clientLabel: 'Japan B2B2C Client · NDA',
+    description:
+      '5-language (EN, JA, ID, KO, ZH) e-commerce storefront and Chrome-tabbed admin console for QR-agent product ordering, inventory control, and subscription billing.',
+    highlights: [
+      'Integrated Stripe Elements checkout and subscription lifecycles (mid-cycle cancellation, tax calculation, shipping bundles).',
+      'Built real-time stock control, CSV bulk imports, activity audit logs, and database-driven JST holiday/delivery cutoff RPCs.',
+      'Authored automated Vitest unit and E2E test suites across critical checkout and agent management workflows.',
+    ],
+    tags: ['Nuxt 4', 'Vue 3', 'TypeScript', 'Shadcn-Vue', 'Tailwind CSS', 'Pinia', 'Stripe', 'Supabase', 'Firebase', 'Vitest'],
+    imageKey: 'none',
+    linkUrl: '',
+    ctaLabel: 'Confidential / NDA',
+    isFeatured: true,
     isVisible: true,
   },
   {
-    title: 'Endoji Shotengai',
-    description: 'A gacha-based web app, where users engage with the area to collect characters and redeem prizes.',
-    tags: ['Nuxt.js', 'Tailwind CSS', 'Pinia', 'Service Workers', 'PrimeVue', 'Swiper'],
-    imageKey: 'gachaEndoji',
-    linkUrl: 'https://endo-ji-shotengai.dela-kuji.jp/',
-    sortOrder: 3,
+    title: 'Real-Time Venue Session, NFC & Scoring Engine',
+    category: 'Production',
+    role: 'Core Frontend & Firebase Engineer',
+    clientLabel: 'Hospitality & Club Client · NDA',
+    description:
+      'Real-time table session management and automated scoring engine for physical tabletop club venues with Web NFC player check-in and public leaderboards.',
+    highlights: [
+      'Built NFC card check-in, automatic dealer/wind rotation, live club standings, and a Smart Auto-Grouping Hand Parser.',
+      'Engineered a 27-permission RBAC system enforced across UI, Firestore Security Rules, and Cloud Functions v2.',
+      'Configured real-time Firestore onSnapshot listeners with IndexedDB multi-tab offline caching and PWA support.',
+    ],
+    tags: ['Nuxt 4', 'Vue 3.5', 'Nuxt UI 4', 'Tailwind CSS 4', 'Pinia 3', 'Firebase', 'Cloud Functions v2', 'Web NFC', 'PWA', 'Vitest'],
+    imageKey: 'none',
+    linkUrl: '',
+    ctaLabel: 'Confidential / NDA',
+    isFeatured: true,
     isVisible: true,
   },
   {
-    title: 'SIMRIS Infovesta',
-    description: 'A web to manage and display data with tables and charts, making it easier to view and organize investment data.',
-    tags: ['Nuxt.js', 'Tailwind CSS', 'Pinia', 'html2canvas', 'jspdf', 'PrimeVue', 'chart.js', 'date-fns'],
-    imageKey: 'manrisk',
-    linkUrl: 'https://manrisk-test.vercel.app/',
-    sortOrder: 4,
+    title: 'Multi-Portal Recruitment & Internship Ecosystem',
+    category: 'Production',
+    role: 'Frontend & Full-Stack Contributor',
+    clientLabel: 'Japan–Indonesia Talent Platform · NDA',
+    description:
+      'Cross-border recruitment ecosystem connecting Candidate Portal, Corporate Employer Portal, Admin Panel, and Deno/Hono API.',
+    highlights: [
+      'Delivered job listing & candidate portfolio pages, dynamic hero banners, and responsive UI slicing across 5 language locales.',
+      'Integrated Supabase (PostgreSQL, Edge Functions), Google Maps location pickers, and Highcharts analytics.',
+    ],
+    tags: ['Nuxt 3/4', 'Vue 3', 'PrimeVue', 'Tailwind CSS', 'Pinia', 'Deno', 'Hono', 'Supabase', 'Google Maps', 'Highcharts'],
+    imageKey: 'none',
+    linkUrl: '',
+    ctaLabel: 'Confidential / NDA',
+    isFeatured: true,
     isVisible: true,
   },
   {
-    title: 'Diamond Clinic',
-    description: 'A web that showcases various skincare and beauty treatments with images.',
-    tags: ['Nuxt.js', 'Tailwind CSS', 'Pinia', 'Service Workers', 'PrimeVue'],
-    imageKey: 'dclinic',
-    linkUrl: 'https://clinic-test-v1.vercel.app/',
-    sortOrder: 5,
+    title: 'Enterprise Certification, Exam & ID-OCR Portal',
+    category: 'Production',
+    role: 'Frontend Engineer',
+    clientLabel: 'Financial / Insurance Association · NDA',
+    description:
+      'Large-scale certification, online examination, and membership portal featuring automated KTP/NIK OCR verification and real-time exam timers.',
+    highlights: [
+      'Implemented server-time online exam synchronization and live countdown timers via Socket.io.',
+      'Improved fuzzy OCR KTP/NIK validation, bulk membership card expiration workflows, and tab-synced Excel/PDF exports.',
+    ],
+    tags: ['React', 'Redux', 'Material-UI', 'PaddleJS OCR', 'Tesseract.js', 'Socket.io', 'Amazon Chime SDK', 'Chart.js', 'jsPDF'],
+    imageKey: 'none',
+    linkUrl: '',
+    ctaLabel: 'Confidential / NDA',
+    isFeatured: true,
     isVisible: true,
   },
   {
-    title: 'JPrefund',
-    description: 'A web that allows international tourists shopping in Japan to easily claim tax refunds by submitting purchase details online.',
-    tags: ['Next.js', 'Tailwind CSS', 'Zod', 'Zustand', 'Framer Motion', 'GSAP', '@zxing/browser'],
+    title: 'Tourist Tax-Refund QR Web App',
+    category: 'Client',
+    role: 'Frontend Developer',
+    clientLabel: 'Japan Retail Client',
+    description:
+      'Online tax-refund claim application enabling international tourists in Japan to submit purchases and scan receipts via QR/barcode.',
+    highlights: [
+      'Built camera-based QR/barcode scanning with @zxing/browser and Zod-validated multi-step forms with Zustand.',
+      'Crafted smooth interactive motion flows using Framer Motion and GSAP.',
+    ],
+    tags: ['Next.js', 'React', 'Tailwind CSS', 'Zustand', 'Zod', 'Framer Motion', 'GSAP', '@zxing/browser'],
     imageKey: 'jprefund',
-    linkUrl: 'https://jprefund-test.vercel.app/',
-    sortOrder: 6,
+    linkUrl: '',
+    ctaLabel: 'Client Project',
+    isFeatured: false,
     isVisible: true,
   },
   {
-    title: 'Kunc Store',
-    description: 'An online shop website that showcases products, authentication, search, product details, and payment. Additionally, I will add an admin dashboard.',
-    tags: ['Next.Js', 'Tailwind CSS'],
-    imageKey: 'store',
-    linkUrl: 'https://kunc-store.vercel.app/',
-    sortOrder: 7,
+    title: 'Investment Risk Analytics Dashboard',
+    category: 'Client',
+    role: 'Frontend Developer',
+    clientLabel: 'Financial Client',
+    description:
+      'Data-dense investment risk management dashboard with interactive tables, visual analytics charts, and instant PDF report generation.',
+    highlights: [
+      'Built interactive financial charts and filterable tables using Chart.js, PrimeVue, and date-fns.',
+      'Implemented client-side PDF report exports using jsPDF and html2canvas.',
+    ],
+    tags: ['Nuxt.js', 'Vue 3', 'PrimeVue', 'Pinia', 'Tailwind CSS', 'Chart.js', 'jsPDF', 'html2canvas'],
+    imageKey: 'manrisk',
+    linkUrl: '',
+    ctaLabel: 'Client Project',
+    isFeatured: false,
     isVisible: true,
   },
   {
-    title: 'OLShop',
-    description: 'The website for this online store showcases product details, alongside user-friendly cart, signIn and signOut functionalities and payment features seamlessly directing users to WhatsApp.',
-    tags: ['Next.Js', 'Tailwind CSS'],
-    imageKey: 'shopper',
-    linkUrl: 'https://olshop.vercel.app/',
-    sortOrder: 8,
+    title: 'Aesthetic Clinic Showcase Web App',
+    category: 'Client',
+    role: 'Frontend Developer',
+    clientLabel: 'Healthcare Client',
+    description:
+      'Responsive skincare and aesthetic treatment showcase featuring high-resolution galleries and Service Worker offline asset caching.',
+    highlights: [
+      'Built responsive treatment catalogs with PrimeVue and Pinia state management.',
+      'Configured Service Worker caching for fast repeat loads on mobile browsers.',
+    ],
+    tags: ['Nuxt.js', 'Vue 3', 'PrimeVue', 'Pinia', 'Tailwind CSS', 'Service Workers'],
+    imageKey: 'dclinic',
+    linkUrl: '',
+    ctaLabel: 'Client Project',
+    isFeatured: false,
     isVisible: true,
   },
   {
-    title: 'Rent Car',
-    description: 'Showcases comprehensive car details, spanning from vehicle type, model, and year onwards. Leveraging an open-source API, it epitomizes innovation and accessibility in the automotive realm',
-    tags: ['Next.Js', 'Tailwind css'],
-    imageKey: 'rentCar',
-    linkUrl: 'https://car-showcase-eight-hazel.vercel.app/',
-    sortOrder: 9,
-    isVisible: true,
-  },
-  {
-    title: 'Kedai KopiQ',
-    description: 'This project is my first website when I was learning the basics of web programming.',
-    tags: ['HTML', 'CSS', 'Javascript'],
-    imageKey: 'kopiq',
-    linkUrl: 'https://kopiq.vercel.app/',
-    sortOrder: 10,
+    title: '3D Interactive Web Portfolio & Admin CMS',
+    category: 'Personal',
+    role: 'Full-Stack Developer',
+    clientLabel: 'Personal Full-Stack Project',
+    description:
+      'Interactive Three.js developer portfolio backed by a custom PostgreSQL Admin CMS (Home, Menu, About, Projects, Skills, Experiences).',
+    highlights: [
+      'Built dynamic Admin Panel with live preview, drag-and-drop reordering, and PostgreSQL binary media fallback storage.',
+      'Integrated Three.js / React Three Fiber visuals, Framer Motion animations, and Resend email delivery.',
+    ],
+    tags: ['Next.js 16', 'React 19', 'TypeScript', 'Three.js', 'Tailwind CSS', 'PostgreSQL', 'Framer Motion', 'Resend'],
+    imageKey: 'none',
+    linkUrl: 'https://mypkunc.vercel.app',
+    ctaLabel: 'Visit Live Site',
+    isFeatured: true,
     isVisible: true,
   },
 ];
+
+const DEFAULT_PROJECTS: Array<Omit<StoredProject, 'id'>> = CV_FEATURED_PROJECTS.map((p, idx) => ({
+  ...p,
+  sortOrder: idx + 1,
+}));
 
 async function ensureProjectsTable() {
   if (!isDbConfigured()) return;
@@ -116,16 +202,29 @@ async function ensureProjectsTable() {
     CREATE TABLE IF NOT EXISTS projects (
       id SERIAL PRIMARY KEY,
       title TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'Featured',
+      role TEXT NOT NULL DEFAULT '',
+      client_label TEXT NOT NULL DEFAULT '',
       description TEXT NOT NULL,
+      highlights JSONB NOT NULL DEFAULT '[]'::jsonb,
       tags JSONB NOT NULL DEFAULT '[]'::jsonb,
-      image_key TEXT NOT NULL DEFAULT 'kopiq',
+      image_key TEXT NOT NULL DEFAULT 'none',
       link_url TEXT NOT NULL DEFAULT '',
+      cta_label TEXT NOT NULL DEFAULT '',
+      is_featured BOOLEAN NOT NULL DEFAULT FALSE,
       sort_order INTEGER NOT NULL DEFAULT 0,
       is_visible BOOLEAN NOT NULL DEFAULT TRUE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
   `);
+
+  await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'Featured';`);
+  await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT '';`);
+  await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS client_label TEXT NOT NULL DEFAULT '';`);
+  await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS highlights JSONB NOT NULL DEFAULT '[]'::jsonb;`);
+  await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS cta_label TEXT NOT NULL DEFAULT '';`);
+  await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS is_featured BOOLEAN NOT NULL DEFAULT FALSE;`);
 }
 
 async function seedProjectsIfEmpty() {
@@ -139,20 +238,55 @@ async function seedProjectsIfEmpty() {
     await pool.query(
       `
         INSERT INTO projects
-          (title, description, tags, image_key, link_url, sort_order, is_visible)
+          (title, category, role, client_label, description, highlights, tags, image_key, link_url, cta_label, is_featured, sort_order, is_visible)
         VALUES
-          ($1, $2, $3, $4, $5, $6, $7)
+          ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
       `,
-      [p.title, p.description, JSON.stringify(p.tags), p.imageKey, p.linkUrl, p.sortOrder, p.isVisible]
+      [
+        p.title,
+        p.category,
+        p.role,
+        p.clientLabel,
+        p.description,
+        JSON.stringify(p.highlights),
+        JSON.stringify(p.tags),
+        p.imageKey,
+        p.linkUrl,
+        p.ctaLabel,
+        p.isFeatured,
+        p.sortOrder,
+        p.isVisible,
+      ]
     );
   }
 }
 
-function normalizeText(value: unknown, label: string, maxLen = 5000) {
+function normalizeRequiredText(value: unknown, label: string, maxLen = 5000) {
   const s = String(value ?? '').trim();
   if (!s) throw new Error(`${label} wajib diisi`);
   if (s.length > maxLen) throw new Error(`${label} terlalu panjang`);
   return s;
+}
+
+function normalizeOptionalText(value: unknown, fallback = '', maxLen = 200) {
+  const s = String(value ?? '').trim();
+  if (!s) return fallback;
+  return s.slice(0, maxLen);
+}
+
+function normalizeLinkUrl(value: unknown) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
+  if (raw.startsWith('/') && !raw.startsWith('//')) return raw.slice(0, 500);
+  try {
+    const parsed = new URL(raw);
+    if (['https:', 'http:'].includes(parsed.protocol)) {
+      return parsed.toString().slice(0, 500);
+    }
+  } catch {
+    // fall through
+  }
+  throw new Error('Link URL harus berupa URL http(s) yang valid atau dikosongkan');
 }
 
 function normalizeSortOrder(value: unknown) {
@@ -161,11 +295,10 @@ function normalizeSortOrder(value: unknown) {
   return Math.trunc(n);
 }
 
-function normalizeIsVisible(value: unknown) {
+function normalizeBoolean(value: unknown) {
   if (typeof value === 'boolean') return value;
-  if (value === 'on') return true;
-  if (value === 'true') return true;
-  if (value === 'false') return false;
+  if (value === 'on' || value === 'true' || value === '1') return true;
+  if (value === 'false' || value === '0') return false;
   return Boolean(value);
 }
 
@@ -176,6 +309,16 @@ function normalizeTags(value: unknown) {
   }
   const s = String(value ?? '').trim();
   if (!s) return [];
+  if (s.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(s);
+      if (Array.isArray(parsed)) {
+        return Array.from(new Set(parsed.map((v) => String(v ?? '').trim()).filter(Boolean))).slice(0, 50);
+      }
+    } catch {
+      // fall back to comma split
+    }
+  }
   const items = s
     .split(',')
     .map((v) => v.trim())
@@ -183,20 +326,46 @@ function normalizeTags(value: unknown) {
   return Array.from(new Set(items)).slice(0, 50);
 }
 
-function normalizeImageKey(value: unknown) {
-  const key = String(value ?? '').trim();
-  // Terima URL eksternal (upload via Blob)
-  if (isExternalImageUrl(key)) return key;
-  // Fallback ke preset key
-  if ((PROJECT_IMAGE_KEYS as readonly string[]).includes(key)) return key;
-  return 'kopiq';
+function normalizeHighlights(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.map((v) => String(v ?? '').trim()).filter(Boolean).slice(0, 15);
+  }
+  const raw = String(value ?? '').replace(/\r\n/g, '\n').trim();
+  if (!raw) return [];
+  if (raw.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.map((v) => String(v ?? '').trim()).filter(Boolean).slice(0, 15);
+      }
+    } catch {
+      // fall back to line split
+    }
+  }
+  return raw
+    .split('\n')
+    .map((line) => line.replace(/^[-•*]\s*/, '').trim())
+    .filter(Boolean)
+    .slice(0, 15);
 }
 
-export async function getProjects(input?: { includeHidden?: boolean }) {
+function normalizeImageKey(value: unknown) {
+  const key = String(value ?? '').trim();
+  if (!key || key === 'none') return 'none';
+  if (isExternalImageUrl(key)) return key;
+  if ((PROJECT_IMAGE_KEYS as readonly string[]).includes(key)) return key;
+  return 'none';
+}
+
+export async function getProjects(input?: { includeHidden?: boolean }): Promise<ProjectItem[]> {
   const includeHidden = Boolean(input?.includeHidden);
 
   if (!isDbConfigured()) {
-    return DEFAULT_PROJECTS.map((p, idx) => ({ id: -(idx + 1), ...p, imageUrl: resolveProjectImage(p.imageKey) })).filter((p) => includeHidden || p.isVisible);
+    return DEFAULT_PROJECTS.map((p, idx) => ({
+      id: -(idx + 1),
+      ...p,
+      imageUrl: resolveProjectImage(p.imageKey),
+    })).filter((p) => includeHidden || p.isVisible);
   }
 
   try {
@@ -207,15 +376,35 @@ export async function getProjects(input?: { includeHidden?: boolean }) {
     const { rows } = await pool.query<{
       id: number;
       title: string;
+      category: string;
+      role: string;
+      client_label: string;
       description: string;
+      highlights: unknown;
       tags: unknown;
       image_key: string;
       link_url: string;
+      cta_label: string;
+      is_featured: boolean;
       sort_order: number;
       is_visible: boolean;
     }>(
       `
-        SELECT id, title, description, tags, image_key, link_url, sort_order, is_visible
+        SELECT
+          id,
+          title,
+          category,
+          role,
+          client_label,
+          description,
+          highlights,
+          tags,
+          image_key,
+          link_url,
+          cta_label,
+          is_featured,
+          sort_order,
+          is_visible
         FROM projects
         ${includeHidden ? '' : 'WHERE is_visible = TRUE'}
         ORDER BY sort_order ASC, id ASC
@@ -225,64 +414,109 @@ export async function getProjects(input?: { includeHidden?: boolean }) {
     return rows.map((r) => ({
       id: r.id,
       title: r.title,
+      category: r.category || 'Featured',
+      role: r.role || '',
+      clientLabel: r.client_label || '',
       description: r.description,
-      tags: Array.isArray(r.tags) ? (r.tags as unknown[]).map((v) => String(v)) : [],
+      highlights: Array.isArray(r.highlights) ? (r.highlights as unknown[]).map((v) => String(v)).filter(Boolean) : [],
+      tags: Array.isArray(r.tags) ? (r.tags as unknown[]).map((v) => String(v)).filter(Boolean) : [],
       imageKey: r.image_key,
       imageUrl: resolveProjectImage(r.image_key),
-      linkUrl: r.link_url,
+      linkUrl: r.link_url || '',
+      ctaLabel: r.cta_label || '',
+      isFeatured: Boolean(r.is_featured),
       sortOrder: r.sort_order,
       isVisible: r.is_visible,
     }));
   } catch {
-    return DEFAULT_PROJECTS.map((p, idx) => ({ id: -(idx + 1), ...p, imageUrl: resolveProjectImage(p.imageKey) })).filter((p) => includeHidden || p.isVisible);
+    return DEFAULT_PROJECTS.map((p, idx) => ({
+      id: -(idx + 1),
+      ...p,
+      imageUrl: resolveProjectImage(p.imageKey),
+    })).filter((p) => includeHidden || p.isVisible);
   }
 }
 
 export async function createProject(input: {
   title: unknown;
+  category?: unknown;
+  role?: unknown;
+  clientLabel?: unknown;
   description: unknown;
+  highlights?: unknown;
   tags: unknown;
   imageKey: unknown;
-  linkUrl: unknown;
+  linkUrl?: unknown;
+  ctaLabel?: unknown;
+  isFeatured?: unknown;
   sortOrder?: unknown;
   isVisible?: unknown;
 }) {
   if (!isDbConfigured()) throw new Error('Database is not configured');
   await ensureProjectsTable();
 
-  const title = normalizeText(input.title, 'Title', 200);
-  const description = normalizeText(input.description, 'Description', 5000);
+  const title = normalizeRequiredText(input.title, 'Title', 200);
+  const category = normalizeOptionalText(input.category, 'Featured', 60);
+  const role = normalizeOptionalText(input.role, '', 140);
+  const clientLabel = normalizeOptionalText(input.clientLabel, '', 140);
+  const description = normalizeRequiredText(input.description, 'Description', 5000);
+  const highlights = normalizeHighlights(input.highlights);
   const tags = normalizeTags(input.tags);
   const imageKey = normalizeImageKey(input.imageKey);
-  const linkUrl = normalizeText(input.linkUrl, 'Link', 500);
+  const linkUrl = normalizeLinkUrl(input.linkUrl);
+  const ctaLabel = normalizeOptionalText(input.ctaLabel, '', 60);
+  const isFeatured = normalizeBoolean(input.isFeatured ?? false);
   const sortOrder =
     input.sortOrder === undefined || input.sortOrder === null || String(input.sortOrder).trim() === ''
       ? null
       : normalizeSortOrder(input.sortOrder);
-  const isVisible = normalizeIsVisible(input.isVisible ?? true);
+  const isVisible = normalizeBoolean(input.isVisible ?? true);
 
   const pool = getDbPool();
   const finalSortOrder =
     sortOrder ??
-    Number((await pool.query<{ next_sort_order: number }>('SELECT COALESCE(MAX(sort_order), 0) + 1 AS next_sort_order FROM projects;')).rows[0]?.next_sort_order ?? 1);
+    Number(
+      (await pool.query<{ next_sort_order: number }>('SELECT COALESCE(MAX(sort_order), 0) + 1 AS next_sort_order FROM projects;')).rows[0]
+        ?.next_sort_order ?? 1
+    );
   await pool.query(
     `
       INSERT INTO projects
-        (title, description, tags, image_key, link_url, sort_order, is_visible)
+        (title, category, role, client_label, description, highlights, tags, image_key, link_url, cta_label, is_featured, sort_order, is_visible)
       VALUES
-        ($1, $2, $3, $4, $5, $6, $7)
+        ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
     `,
-    [title, description, JSON.stringify(tags), imageKey, linkUrl, finalSortOrder, isVisible]
+    [
+      title,
+      category,
+      role,
+      clientLabel,
+      description,
+      JSON.stringify(highlights),
+      JSON.stringify(tags),
+      imageKey,
+      linkUrl,
+      ctaLabel,
+      isFeatured,
+      finalSortOrder,
+      isVisible,
+    ]
   );
 }
 
 export async function updateProject(input: {
   id: unknown;
   title: unknown;
+  category?: unknown;
+  role?: unknown;
+  clientLabel?: unknown;
   description: unknown;
+  highlights?: unknown;
   tags: unknown;
   imageKey: unknown;
-  linkUrl: unknown;
+  linkUrl?: unknown;
+  ctaLabel?: unknown;
+  isFeatured?: unknown;
   sortOrder: unknown;
   isVisible: unknown;
 }) {
@@ -292,23 +526,125 @@ export async function updateProject(input: {
   const id = Number(String(input.id));
   if (!Number.isFinite(id) || id <= 0) throw new Error('Invalid id');
 
-  const title = normalizeText(input.title, 'Title', 200);
-  const description = normalizeText(input.description, 'Description', 5000);
+  const title = normalizeRequiredText(input.title, 'Title', 200);
+  const category = normalizeOptionalText(input.category, 'Featured', 60);
+  const role = normalizeOptionalText(input.role, '', 140);
+  const clientLabel = normalizeOptionalText(input.clientLabel, '', 140);
+  const description = normalizeRequiredText(input.description, 'Description', 5000);
+  const highlights = normalizeHighlights(input.highlights);
   const tags = normalizeTags(input.tags);
   const imageKey = normalizeImageKey(input.imageKey);
-  const linkUrl = normalizeText(input.linkUrl, 'Link', 500);
+  const linkUrl = normalizeLinkUrl(input.linkUrl);
+  const ctaLabel = normalizeOptionalText(input.ctaLabel, '', 60);
+  const isFeatured = normalizeBoolean(input.isFeatured ?? false);
   const sortOrder = normalizeSortOrder(input.sortOrder);
-  const isVisible = normalizeIsVisible(input.isVisible);
+  const isVisible = normalizeBoolean(input.isVisible);
 
   const pool = getDbPool();
   await pool.query(
     `
       UPDATE projects
-      SET title = $2, description = $3, tags = $4, image_key = $5, link_url = $6, sort_order = $7, is_visible = $8, updated_at = NOW()
+      SET
+        title = $2,
+        category = $3,
+        role = $4,
+        client_label = $5,
+        description = $6,
+        highlights = $7,
+        tags = $8,
+        image_key = $9,
+        link_url = $10,
+        cta_label = $11,
+        is_featured = $12,
+        sort_order = $13,
+        is_visible = $14,
+        updated_at = NOW()
       WHERE id = $1
     `,
-    [id, title, description, JSON.stringify(tags), imageKey, linkUrl, sortOrder, isVisible]
+    [
+      id,
+      title,
+      category,
+      role,
+      clientLabel,
+      description,
+      JSON.stringify(highlights),
+      JSON.stringify(tags),
+      imageKey,
+      linkUrl,
+      ctaLabel,
+      isFeatured,
+      sortOrder,
+      isVisible,
+    ]
   );
+}
+
+export async function quickToggleProject(input: { id: unknown; field: 'isVisible' | 'isFeatured'; value: unknown }) {
+  if (!isDbConfigured()) throw new Error('Database is not configured');
+  await ensureProjectsTable();
+
+  const id = Number(String(input.id));
+  if (!Number.isFinite(id) || id <= 0) throw new Error('Invalid id');
+
+  const boolVal = normalizeBoolean(input.value);
+  const col = input.field === 'isFeatured' ? 'is_featured' : 'is_visible';
+
+  const pool = getDbPool();
+  await pool.query(`UPDATE projects SET ${col} = $2, updated_at = NOW() WHERE id = $1`, [id, boolVal]);
+}
+
+export async function seedCvProjects(): Promise<{ added: number; skipped: number }> {
+  if (!isDbConfigured()) throw new Error('Database is not configured');
+  await ensureProjectsTable();
+
+  const pool = getDbPool();
+  const { rows: existingRows } = await pool.query<{ title: string }>('SELECT title FROM projects');
+  const existingTitles = new Set(existingRows.map((r) => r.title.trim().toLowerCase()));
+
+  const toInsert = CV_FEATURED_PROJECTS.filter((p) => !existingTitles.has(p.title.trim().toLowerCase()));
+  if (toInsert.length === 0) {
+    return { added: 0, skipped: CV_FEATURED_PROJECTS.length };
+  }
+
+  // Shift existing projects down so imported CV featured projects appear prominently at the top,
+  // preserving relative order of existing items.
+  await pool.query('BEGIN');
+  try {
+    await pool.query('UPDATE projects SET sort_order = sort_order + $1, updated_at = NOW()', [toInsert.length]);
+    for (let i = 0; i < toInsert.length; i++) {
+      const p = toInsert[i]!;
+      await pool.query(
+        `
+          INSERT INTO projects
+            (title, category, role, client_label, description, highlights, tags, image_key, link_url, cta_label, is_featured, sort_order, is_visible)
+          VALUES
+            ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+        `,
+        [
+          p.title,
+          p.category,
+          p.role,
+          p.clientLabel,
+          p.description,
+          JSON.stringify(p.highlights),
+          JSON.stringify(p.tags),
+          p.imageKey,
+          p.linkUrl,
+          p.ctaLabel,
+          p.isFeatured,
+          i + 1,
+          p.isVisible,
+        ]
+      );
+    }
+    await pool.query('COMMIT');
+  } catch (err) {
+    await pool.query('ROLLBACK');
+    throw err;
+  }
+
+  return { added: toInsert.length, skipped: CV_FEATURED_PROJECTS.length - toInsert.length };
 }
 
 export async function deleteProject(input: { id: unknown }) {

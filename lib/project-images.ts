@@ -39,13 +39,38 @@ const PROJECT_IMAGES: Record<ProjectImageKey, StaticImageData> = {
 };
 
 export function isExternalImageUrl(imageKey: string): boolean {
-  return imageKey.startsWith('https://') || imageKey.startsWith('http://');
+  return (
+    imageKey.startsWith('https://') ||
+    imageKey.startsWith('http://') ||
+    imageKey.startsWith('/api/') ||
+    (imageKey.startsWith('/') && !imageKey.startsWith('//'))
+  );
 }
 
-export function resolveProjectImage(imageKey: string): StaticImageData {
-  // Jika berupa URL (upload via Blob), return sebagai object kompatibel StaticImageData
+export function resolveProjectImage(imageKey: string): StaticImageData | null {
+  if (!imageKey || imageKey === 'none') {
+    return null;
+  }
   if (isExternalImageUrl(imageKey)) {
     return { src: imageKey, width: 1280, height: 800, blurDataURL: undefined } as unknown as StaticImageData;
   }
   return PROJECT_IMAGES[(imageKey as ProjectImageKey) in PROJECT_IMAGES ? (imageKey as ProjectImageKey) : 'kopiq'];
+}
+
+export function resolveProjectPreviewSrc(imageKey: string): string | null {
+  if (!imageKey || imageKey === 'none') return null;
+  if (isExternalImageUrl(imageKey)) return imageKey;
+  const map: Record<ProjectImageKey, string> = {
+    aichiGurutto: '/aichi-gurutto.png',
+    gachaRogaining: '/rogaining.png',
+    gachaEndoji: '/gacha-endoji.png',
+    manrisk: '/manrisk.png',
+    dclinic: '/dclinic.png',
+    jprefund: '/jprefund.png',
+    store: '/store.png',
+    shopper: '/shopper.png',
+    rentCar: '/rentCar.png',
+    kopiq: '/kopiQ.png',
+  };
+  return map[(imageKey as ProjectImageKey) in map ? (imageKey as ProjectImageKey) : 'kopiq'];
 }

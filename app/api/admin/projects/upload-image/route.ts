@@ -1,5 +1,5 @@
 import { getAdminSession } from '@/lib/admin-auth';
-import { put } from '@vercel/blob';
+import { uploadMediaFile } from '@/lib/media';
 import { NextRequest, NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
@@ -27,10 +27,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Ukuran file maksimal 5 MB' }, { status: 400 });
   }
 
-  const ext = file.name.split('.').pop() ?? 'png';
-  const filename = `projects/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-
-  const blob = await put(filename, file, { access: 'public' });
-
-  return NextResponse.json({ url: blob.url });
+  try {
+    const url = await uploadMediaFile(file, {
+      folder: 'projects',
+      fallbackExt: 'png',
+    });
+    return NextResponse.json({ url });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Gagal mengupload gambar';
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }
