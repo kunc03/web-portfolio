@@ -1,3 +1,4 @@
+import { resolveProjectPreviewSrc } from '@/lib/project-images';
 import { getProjects } from '@/lib/projects';
 import { NextResponse } from 'next/server';
 
@@ -9,10 +10,17 @@ export async function GET() {
     items.map((p) => ({
       id: p.id,
       title: p.title,
+      category: p.category,
+      role: p.role,
+      clientLabel: p.clientLabel,
       description: p.description,
+      highlights: p.highlights,
       tags: p.tags,
       imageKey: p.imageKey,
+      imageSrc: resolveProjectPreviewSrc(p.imageKey),
       linkUrl: p.linkUrl,
+      ctaLabel: p.ctaLabel,
+      isFeatured: p.isFeatured,
       sortOrder: p.sortOrder,
       isVisible: p.isVisible,
     }))

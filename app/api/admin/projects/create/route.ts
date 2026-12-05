@@ -1,56 +1,51 @@
 import { getAdminSession } from '@/lib/admin-auth';
 import { isDbConfigured } from '@/lib/db';
+import { resolveProjectFormImageKey } from '@/lib/project-upload';
 import { createProject } from '@/lib/projects';
-import { put } from '@vercel/blob';
 import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 
-function getReturnUrl(req: NextRequest) {
-  const fallback = new URL('/admin/projects', req.url);
-  const referer = req.headers.get('referer');
-  if (!referer) return fallback;
-  try {
-    const url = new URL(referer);
-    if (url.origin !== fallback.origin) return fallback;
-    return url;
-  } catch {
-    return fallback;
+function getRedirectUrl(req: NextRequest, params: Record<string, string>) {
+  const url = new URL('/admin/projects', req.url);
+  for (const [k, v] of Object.entries(params)) {
+    url.searchParams.set(k, v);
   }
+  return url;
 }
 
 export async function POST(req: NextRequest) {
   const session = await getAdminSession();
   if (!session) return NextResponse.redirect(new URL('/admin/login', req.url), 303);
-  if (!isDbConfigured()) return NextResponse.redirect(getReturnUrl(req), 303);
-
-  const formData = await req.formData();
-
-  // Handle optional file upload — fallback ke imageKey jika Blob gagal
-  let imageKey = formData.get('imageKey');
-  const imageFile = formData.get('imageFile');
-  if (imageFile instanceof File && imageFile.size > 0 && imageFile.type.startsWith('image/')) {
-    try {
-      const ext = imageFile.name.split('.').pop() ?? 'png';
-      const filename = `projects/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-      const blob = await put(filename, imageFile, { access: 'public' });
-      imageKey = blob.url;
-    } catch (err) {
-      console.error('[upload-blob] failed, using imageKey fallback:', err);
-    }
+  if (!isDbConfigured()) {
+    return NextResponse.redirect(getRedirectUrl(req, { error: 'Database belum dikonfigurasi' }), 303);
   }
 
-  await createProject({
-    title: formData.get('title'),
-    description: formData.get('description'),
-    tags: formData.get('tags'),
-    imageKey,
-    linkUrl: formData.get('linkUrl'),
-    isVisible: formData.get('isVisible'),
-  });
+  try {
+    const formData = await req.formData();
+    const imageKey = await resolveProjectFormImageKey(formData);
 
-  revalidatePath('/');
-  revalidatePath('/admin/projects');
-  return NextResponse.redirect(getReturnUrl(req), 303);
+    await createProject({
+      title: formData.get('title'),
+      category: formData.get('category'),
+      role: formData.get('role'),
+      clientLabel: formData.get('clientLabel'),
+      description: formData.get('description'),
+      highlights: formData.get('highlights'),
+      tags: formData.get('tags'),
+      imageKey,
+      linkUrl: formData.get('linkUrl'),
+      ctaLabel: formData.get('ctaLabel'),
+      isFeatured: formData.get('isFeatured') === 'on',
+      isVisible: formData.get('isVisible') === 'on',
+    });
+
+    revalidatePath('/');
+    revalidatePath('/admin/projects');
+    return NextResponse.redirect(getRedirectUrl(req, { saved: '1' }), 303);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Gagal menambah project';
+    return NextResponse.redirect(getRedirectUrl(req, { error: message }), 303);
+  }
 }

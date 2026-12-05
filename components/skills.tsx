@@ -23,7 +23,7 @@ export default function Skills({ skills }: { skills: string[] }) {
   const { ref } = useSectionInView('#skills');
 
   return (
-    <section ref={ref} id="skills" className="mb-28 max-w-[53rem] scroll-mt-28 text-center pb-20 relative">
+    <section ref={ref} id="skills" className="mb-24 w-full max-w-[53rem] scroll-mt-28 text-center pb-12 sm:pb-20 relative">
       <SectionHeading>My skills</SectionHeading>
 
       <ul className="flex flex-wrap justify-center gap-2 text-sm sm:text-lg text-gray-800 mt-10">

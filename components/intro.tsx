@@ -53,7 +53,7 @@ export default function Intro({ home = FALLBACK_HOME }: { home?: HomeContent }) 
   const cvIsHttp = isExternalUrl(home.cvUrl);
 
   return (
-    <section ref={ref} className="mb-28 max-w-[50rem] text-center sm:mb-0 scroll-mt-[100rem]" id="home">
+    <section ref={ref} className="mb-24 w-full max-w-[50rem] text-center sm:mb-0 scroll-mt-[100rem]" id="home">
       <div className="flex items-center justify-center">
         <motion.div initial={{ opacity: 0, scale: 0 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'tween', duration: 0.2 }}>
           <Image
@@ -69,7 +69,7 @@ export default function Intro({ home = FALLBACK_HOME }: { home?: HomeContent }) 
         </motion.div>
       </div>
       <motion.h1
-        className="mb-10 mt-[2.286vw] sm:mt-4 px-[2.286vw] sm:px-4 text-[5.143vw] font-medium !leading-[1.5] sm:text-4xl text-gray-900 dark:text-white"
+        className="mb-8 sm:mb-10 mt-5 sm:mt-4 px-2 sm:px-4 text-2xl sm:text-4xl font-medium !leading-[1.45] sm:!leading-[1.5] text-gray-900 dark:text-white"
         initial={{ opacity: 0, y: 100 }}
         animate={{ opacity: 1, y: 0 }}
       >
@@ -96,12 +96,12 @@ export default function Intro({ home = FALLBACK_HOME }: { home?: HomeContent }) 
         initial={{ opacity: 0, y: 100 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
-        className="flex flex-col sm:flex-row items-center justify-center gap-2 px-4 text-[2.571vw] sm:text-lg font-medium"
+        className="flex flex-col sm:flex-row items-center justify-center gap-2.5 px-2 sm:px-4 text-sm sm:text-lg font-medium"
       >
         {contactIsAnchor ? (
           <Link
             href={home.contactHref}
-            className="group bg-gray-900 text-white px-[4vw] sm:px-7 py-[1.714vw] sm:py-3 flex items-center gap-[1.143vw] sm:gap-2 rounded-full outline-none focus:scale-110 hover:scale-105 hover:bg-gray-950 active:scale-105 transition"
+            className="group w-full max-w-[15rem] sm:w-auto sm:max-w-none justify-center bg-gray-900 text-white px-6 sm:px-7 py-3 flex items-center gap-2 rounded-full outline-none focus:scale-105 hover:scale-105 hover:bg-gray-950 active:scale-100 transition"
             onClick={() => {
               setActiveSection(home.contactHref);
               setTimeOfLastClick(Date.now());
@@ -115,7 +115,7 @@ export default function Intro({ home = FALLBACK_HOME }: { home?: HomeContent }) 
             href={home.contactHref}
             target={contactIsHttp ? '_blank' : undefined}
             rel={contactIsHttp ? 'noopener noreferrer' : undefined}
-            className="group bg-gray-900 text-white px-[4vw] sm:px-7 py-[1.714vw] sm:py-3 flex items-center gap-[1.143vw] sm:gap-2 rounded-full outline-none focus:scale-110 hover:scale-105 hover:bg-gray-950 active:scale-105 transition"
+            className="group w-full max-w-[15rem] sm:w-auto sm:max-w-none justify-center bg-gray-900 text-white px-6 sm:px-7 py-3 flex items-center gap-2 rounded-full outline-none focus:scale-105 hover:scale-105 hover:bg-gray-950 active:scale-100 transition"
           >
             {home.contactLabel}
             <BsArrowRight className="opacity-70 group-hover:translate-x-1 transition" />
@@ -123,7 +123,7 @@ export default function Intro({ home = FALLBACK_HOME }: { home?: HomeContent }) 
         )}
 
         <a
-          className="group bg-white px-7 py-3 flex items-center gap-2 rounded-full outline-none focus:scale-110 hover:scale-105 active:scale-105 transition cursor-pointer borderBlack text-gray-900 dark:text-white dark:bg-white/10"
+          className="group w-full max-w-[15rem] sm:w-auto sm:max-w-none justify-center bg-white px-6 sm:px-7 py-3 flex items-center gap-2 rounded-full outline-none focus:scale-105 hover:scale-105 active:scale-100 transition cursor-pointer borderBlack text-gray-900 dark:text-white dark:bg-white/10"
           href={home.cvUrl}
           download={cvIsHttp ? undefined : true}
           target={cvIsHttp ? '_blank' : undefined}
