@@ -6,11 +6,12 @@ import AdminProjectForm from '@/components/admin-project-form';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminProjectsPage(props: {
-  searchParams?: Promise<{ saved?: string; imported?: string; skipped?: string; error?: string }>;
+  searchParams?: Promise<{ saved?: string; imported?: string; updated?: string; skipped?: string; error?: string }>;
 }) {
   const searchParams = await props.searchParams;
   const saved = searchParams?.saved === '1';
   const importedCount = searchParams?.imported !== undefined ? Number(searchParams.imported) : null;
+  const updatedCount = searchParams?.updated !== undefined ? Number(searchParams.updated) : null;
   const skippedCount = searchParams?.skipped !== undefined ? Number(searchParams.skipped) : null;
   const error = searchParams?.error ?? null;
 
@@ -46,8 +47,9 @@ export default async function AdminProjectsPage(props: {
 
       {importedCount !== null && !Number.isNaN(importedCount) && (
         <div className="rounded-xl border border-sky-500/30 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:bg-sky-500/10 dark:text-sky-200">
-          Berhasil mengimpor <strong>{importedCount}</strong> project dari CV
-          {skippedCount ? ` (${skippedCount} sudah ada sebelumnya)` : ''}.
+          Sinkronisasi Key Projects CV selesai: <strong>{importedCount}</strong> project ditambahkan
+          {updatedCount ? `, ${updatedCount} diperbarui` : ''}
+          {skippedCount ? `, ${skippedCount} sudah ada sebelumnya` : ''}.
         </div>
       )}
 

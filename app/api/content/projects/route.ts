@@ -14,6 +14,7 @@ export async function GET() {
       role: p.role,
       clientLabel: p.clientLabel,
       description: p.description,
+      metrics: p.metrics,
       highlights: p.highlights,
       tags: p.tags,
       imageKey: p.imageKey,

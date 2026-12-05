@@ -9,7 +9,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { BsArrowUpRight, BsCheckCircleFill, BsLockFill, BsStars, BsX } from 'react-icons/bs';
 import type { ProjectItem } from '@/lib/projects';
 
-const INITIAL_COUNT = 4;
+const INITIAL_COUNT = 9;
 
 export default function Projects({ projects }: { projects: ProjectItem[] }) {
   const { ref } = useSectionInView('#projects');
@@ -68,10 +68,10 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
       id="projects"
       className="scroll-mt-28 mt-24 sm:mt-28 mb-24 sm:mb-36 w-full max-w-[66rem] mx-auto relative"
     >
-      <SectionHeading>My projects</SectionHeading>
+      <SectionHeading>Key Production &amp; Featured Projects</SectionHeading>
 
       <p className="text-center text-sm sm:text-base text-gray-600 dark:text-gray-300 max-w-2xl mx-auto -mt-4 mb-7 px-2">
-        Key production systems, client solutions, and personal full-stack applications built across Nuxt, Vue, React, Next.js, Laravel, Supabase, and Firebase.
+        Production systems, enterprise client solutions, and full-stack web applications shipped across Nuxt, Vue, React, Next.js, Laravel, Supabase, and Firebase.
       </p>
 
       {/* Category Filter Bar */}
@@ -114,33 +114,38 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
       {/* Responsive Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 w-full min-w-0">
         <AnimatePresence initial={false} mode="popLayout">
-          {visible.map((project) => (
-            <motion.div
-              key={project.id}
-              layout
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97 }}
-              transition={{ duration: 0.25 }}
-              className="h-full min-w-0 w-full"
-            >
-              <Project
-                id={project.id}
-                title={project.title}
-                category={project.category}
-                role={project.role}
-                clientLabel={project.clientLabel}
-                description={project.description}
-                highlights={project.highlights}
-                tags={project.tags}
-                imageUrl={project.imageUrl}
-                linkUrl={project.linkUrl}
-                ctaLabel={project.ctaLabel}
-                isFeatured={project.isFeatured}
-                onSelectDetails={() => setActiveProject(project)}
-              />
-            </motion.div>
-          ))}
+          {visible.map((project, index) => {
+            const isSpotlight = visible.length === 1 || (index === 0 && visible.length % 2 === 1);
+            return (
+              <motion.div
+                key={project.id}
+                layout
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.97 }}
+                transition={{ duration: 0.25 }}
+                className={`h-full min-w-0 w-full ${isSpotlight ? 'md:col-span-2' : ''}`}
+              >
+                <Project
+                  id={project.id}
+                  title={project.title}
+                  category={project.category}
+                  role={project.role}
+                  clientLabel={project.clientLabel}
+                  description={project.description}
+                  metrics={project.metrics}
+                  highlights={project.highlights}
+                  tags={project.tags}
+                  imageUrl={project.imageUrl}
+                  linkUrl={project.linkUrl}
+                  ctaLabel={project.ctaLabel}
+                  isFeatured={project.isFeatured}
+                  isSpotlight={isSpotlight}
+                  onSelectDetails={() => setActiveProject(project)}
+                />
+              </motion.div>
+            );
+          })}
         </AnimatePresence>
       </div>
 
@@ -244,6 +249,19 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
                   <p className="text-sm sm:text-base text-gray-700 dark:text-gray-300 leading-relaxed">
                     {activeProject.description}
                   </p>
+
+                  {activeProject.metrics.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {activeProject.metrics.map((metric, idx) => (
+                        <span
+                          key={idx}
+                          className="rounded-lg bg-sky-500/10 text-sky-800 dark:bg-sky-400/15 dark:text-sky-200 ring-1 ring-inset ring-sky-500/20 px-2.5 py-1 text-xs font-semibold"
+                        >
+                          {metric}
+                        </span>
+                      ))}
+                    </div>
+                  )}
 
                   {activeProject.highlights.length > 0 && (
                     <div className="space-y-2 pt-1">

@@ -10,9 +10,6 @@ import { getExperiences } from '@/lib/experiences';
 import { getHome } from '@/lib/home';
 import { getProjects } from '@/lib/projects';
 import { getSkills } from '@/lib/skills';
-import 'primereact/resources/themes/lara-light-blue/theme.css';
-import 'primereact/resources/primereact.min.css';
-import 'primeicons/primeicons.css';
 
 export const dynamic = 'force-dynamic';
 

@@ -67,6 +67,7 @@ export default function AdminProjectForm({
   const [role, setRole] = useState(project?.role ?? '');
   const [clientLabel, setClientLabel] = useState(project?.clientLabel ?? '');
   const [description, setDescription] = useState(project?.description ?? '');
+  const [metricsText, setMetricsText] = useState((project?.metrics ?? []).join(', '));
   const [highlights, setHighlights] = useState<string[]>(
     project?.highlights && project.highlights.length > 0 ? project.highlights : ['']
   );
@@ -255,7 +256,7 @@ export default function AdminProjectForm({
         </div>
       </div>
 
-      {/* 3. Description */}
+      {/* 3. Description & Key Metrics */}
       <div className="grid gap-1.5">
         <label className="text-xs font-semibold text-gray-700 dark:text-white/80">Deskripsi Singkat *</label>
         <textarea
@@ -268,6 +269,23 @@ export default function AdminProjectForm({
           required
           disabled={disabled}
         />
+      </div>
+
+      <div className="grid gap-1.5">
+        <label className="text-xs font-semibold text-gray-700 dark:text-white/80">
+          Badge Metrik / Kapabilitas Utama (maks. 6, pisah koma)
+        </label>
+        <input
+          name="metrics"
+          value={metricsText}
+          onChange={(e) => setMetricsText(e.target.value)}
+          placeholder="Contoh: 570+ Commits, 5 Languages (EN/JA/ID/KO/ZH), Stripe & Vitest E2E"
+          className={inputCls}
+          disabled={disabled}
+        />
+        <p className="text-[11px] text-gray-500 dark:text-white/60">
+          Ditampilkan sebagai highlight badge di area visual kartu project (terutama kartu NDA tanpa screenshot).
+        </p>
       </div>
 
       {/* 4. Dynamic Key Highlights */}

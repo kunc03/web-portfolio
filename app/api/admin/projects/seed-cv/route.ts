@@ -14,11 +14,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { added, skipped } = await seedCvProjects();
+    const { added, updated, skipped } = await seedCvProjects();
     revalidatePath('/');
     revalidatePath('/admin/projects');
     const url = new URL('/admin/projects', req.url);
     url.searchParams.set('imported', String(added));
+    url.searchParams.set('updated', String(updated));
     url.searchParams.set('skipped', String(skipped));
     return NextResponse.redirect(url, 303);
   } catch (err) {
