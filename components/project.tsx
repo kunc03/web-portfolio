@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import type { StaticImageData } from 'next/image';
 import { BsArrowUpRight, BsCheckCircleFill, BsLockFill, BsStars } from 'react-icons/bs';
-import { FiLayers } from 'react-icons/fi';
+import { FiBox, FiCode, FiCpu, FiGlobe, FiLayers, FiShield, FiShoppingBag, FiZap } from 'react-icons/fi';
 
 export type ProjectProps = {
   id?: number;
@@ -12,14 +12,59 @@ export type ProjectProps = {
   role?: string;
   clientLabel?: string;
   description: string;
+  metrics?: string[];
   highlights?: string[];
   tags: string[];
   imageUrl: StaticImageData | null;
   linkUrl: string;
   ctaLabel?: string;
   isFeatured?: boolean;
+  isSpotlight?: boolean;
   onSelectDetails?: () => void;
 };
+
+const CATEGORY_GRADIENTS: Record<string, string> = {
+  production:
+    'from-white via-sky-50/90 to-emerald-50/85 dark:from-sky-500/20 dark:via-emerald-500/10 dark:to-slate-900/90',
+  client:
+    'from-white via-indigo-50/90 to-sky-50/85 dark:from-indigo-500/20 dark:via-sky-500/10 dark:to-slate-900/90',
+  personal:
+    'from-white via-violet-50/90 to-fuchsia-50/80 dark:from-violet-500/20 dark:via-fuchsia-500/10 dark:to-slate-900/90',
+};
+
+function getProjectAccentGradient(category: string) {
+  return (
+    CATEGORY_GRADIENTS[category.trim().toLowerCase()] ??
+    'from-white via-slate-50 to-sky-50/80 dark:from-slate-700/25 dark:via-sky-900/20 dark:to-slate-900/90'
+  );
+}
+
+function ProjectVisualIcon({ title, category }: { title: string; category: string }) {
+  const haystack = `${title} ${category}`.toLowerCase();
+  const cls = 'w-5 h-5';
+  if (haystack.includes('e-commerce') || haystack.includes('commerce') || haystack.includes('store')) {
+    return <FiShoppingBag className={cls} aria-hidden="true" />;
+  }
+  if (haystack.includes('nfc') || haystack.includes('real-time') || haystack.includes('scoring')) {
+    return <FiZap className={cls} aria-hidden="true" />;
+  }
+  if (haystack.includes('recruitment') || haystack.includes('portal') || haystack.includes('global')) {
+    return <FiGlobe className={cls} aria-hidden="true" />;
+  }
+  if (haystack.includes('ocr') || haystack.includes('certification') || haystack.includes('exam')) {
+    return <FiShield className={cls} aria-hidden="true" />;
+  }
+  if (haystack.includes('3d') || haystack.includes('portfolio')) {
+    return <FiBox className={cls} aria-hidden="true" />;
+  }
+  if (haystack.includes('analytics') || haystack.includes('risk')) {
+    return <FiCpu className={cls} aria-hidden="true" />;
+  }
+  if (category.trim().toLowerCase() === 'personal') {
+    return <FiCode className={cls} aria-hidden="true" />;
+  }
+  return <FiLayers className={cls} aria-hidden="true" />;
+}
 
 export function isUnoptimizedImage(imageUrl: StaticImageData | null): boolean {
   if (!imageUrl) return false;
@@ -43,60 +88,123 @@ export default function Project({
   role = '',
   clientLabel = '',
   description,
+  metrics = [],
   highlights = [],
   tags,
   imageUrl,
   linkUrl,
   ctaLabel = '',
   isFeatured = false,
+  isSpotlight = false,
   onSelectDetails,
 }: ProjectProps) {
   const hasLink = Boolean(linkUrl && linkUrl.trim());
-  const visibleHighlights = highlights.slice(0, 2);
-  const visibleTags = tags.slice(0, 6);
+  const visibleMetrics = (metrics.length > 0 ? metrics : tags.slice(0, 3)).slice(0, 3);
+  const visibleHighlights = highlights.slice(0, isSpotlight ? 3 : 2);
+  const visibleTags = tags.slice(0, isSpotlight ? 8 : 6);
   const extraTagCount = Math.max(0, tags.length - visibleTags.length);
-  const hasMoreDetails = highlights.length > 2 || tags.length > 6 || description.length > 160;
+  const hasMoreDetails =
+    highlights.length > visibleHighlights.length || extraTagCount > 0 || description.length > 160;
   const resolvedCta = ctaLabel || (hasLink ? 'Visit Project' : 'Confidential / NDA');
+  const spotlightBorderClass = isSpotlight
+    ? 'border-b md:border-b-0 md:border-r border-black/5 dark:border-white/10'
+    : 'border-b border-black/5 dark:border-white/10';
+  const imageHeaderHeightClass = isSpotlight
+    ? 'h-56 sm:h-60 md:h-full md:min-h-[19rem]'
+    : 'h-56 sm:h-60';
+  const blueprintHeaderHeightClass = isSpotlight
+    ? 'min-h-[14rem] sm:h-60 md:h-full md:min-h-[19rem]'
+    : 'min-h-[14rem] sm:h-60';
 
   return (
-    <article className="group flex flex-col h-full w-full min-w-0 rounded-2xl border border-black/10 dark:border-white/10 bg-white/80 dark:bg-white/[0.06] backdrop-blur-md shadow-sm hover:shadow-xl hover:border-black/20 dark:hover:border-white/25 transition-all duration-300 overflow-hidden">
-      {/* Top Visual: Screenshot OR Clean Enterprise Header */}
+    <article
+      className={[
+        'group flex flex-col h-full w-full min-w-0 rounded-2xl',
+        'border border-black/10 dark:border-white/12',
+        'bg-white/95 dark:bg-white/[0.06] backdrop-blur-md',
+        'shadow-sm hover:shadow-xl hover:border-black/20 dark:hover:border-white/25 transition-all duration-300 overflow-hidden',
+        isSpotlight ? 'md:grid md:grid-cols-[1.08fr_1fr]' : '',
+      ].join(' ')}
+    >
+      {/* Top / Left Visual: Screenshot OR Architectural Production Showcase */}
       {imageUrl ? (
-        <div className="relative w-full aspect-[16/9] overflow-hidden bg-gray-100 dark:bg-gray-900 border-b border-black/5 dark:border-white/10">
+        <div
+          className={[
+            'relative w-full overflow-hidden bg-gray-100 dark:bg-gray-900',
+            imageHeaderHeightClass,
+            spotlightBorderClass,
+          ].join(' ')}
+        >
           <Image
             src={imageUrl}
             alt={title}
             fill
-            sizes="(max-width: 768px) 100vw, 50vw"
+            sizes={isSpotlight ? '(max-width: 768px) 100vw, 55vw' : '(max-width: 768px) 100vw, 50vw'}
             unoptimized={isUnoptimizedImage(imageUrl)}
             className="object-cover object-top group-hover:scale-[1.03] transition-transform duration-500"
             quality={90}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/20 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-gray-950/75 via-gray-950/15 to-gray-950/35 pointer-events-none" />
+
+          {/* Top Floating Badges */}
           <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               {category && (
-                <span className="inline-flex items-center rounded-full bg-gray-950/75 text-white backdrop-blur px-2.5 py-0.5 text-[11px] font-semibold tracking-wide">
+                <span className="inline-flex items-center rounded-full bg-gray-950/80 text-white backdrop-blur px-2.5 py-0.5 text-[11px] font-semibold tracking-wide">
                   {category}
                 </span>
               )}
               {isFeatured && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/90 text-gray-950 px-2.5 py-0.5 text-[11px] font-bold">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 text-gray-950 px-2.5 py-0.5 text-[11px] font-bold shadow-sm">
                   <BsStars className="text-[10px]" />
                   Featured
                 </span>
               )}
             </div>
             {clientLabel && (
-              <span className="hidden sm:inline-flex items-center rounded-full bg-white/90 text-gray-900 px-2.5 py-0.5 text-[11px] font-medium truncate max-w-[12rem]">
+              <span className="hidden sm:inline-flex items-center rounded-full bg-white/90 text-gray-900 px-2.5 py-0.5 text-[11px] font-medium truncate max-w-[13rem] shadow-sm">
                 {clientLabel}
               </span>
             )}
           </div>
+
+          {/* Bottom Metric Pills over Screenshot */}
+          {visibleMetrics.length > 0 && (
+            <div className="absolute bottom-3 left-3 right-3 flex flex-wrap gap-1.5">
+              {visibleMetrics.map((metric) => (
+                <span
+                  key={metric}
+                  className="inline-flex items-center rounded-lg bg-gray-950/75 text-white/95 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[11px] font-medium"
+                >
+                  {metric}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       ) : (
-        <div className="px-5 pt-5 pb-3 border-b border-black/5 dark:border-white/10 bg-gradient-to-br from-slate-100/90 via-white/40 to-sky-50/70 dark:from-slate-900/70 dark:via-white/[0.03] dark:to-sky-950/40">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div
+          className={[
+            'relative flex flex-col justify-between p-5 overflow-hidden bg-gradient-to-br',
+            getProjectAccentGradient(category),
+            blueprintHeaderHeightClass,
+            spotlightBorderClass,
+          ].join(' ')}
+        >
+          {/* Subtle Architectural Dot Pattern (faded toward upper-right so text stays crisp) */}
+          <div
+            className="absolute inset-0 text-slate-900/[0.07] dark:text-white/[0.11] pointer-events-none"
+            style={{
+              backgroundImage: 'radial-gradient(currentColor 1px, transparent 1px)',
+              backgroundSize: '18px 18px',
+              WebkitMaskImage: 'radial-gradient(ellipse at 85% 20%, black 10%, transparent 72%)',
+              maskImage: 'radial-gradient(ellipse at 85% 20%, black 10%, transparent 72%)',
+            }}
+            aria-hidden="true"
+          />
+
+          {/* Top Row */}
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               {category && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-gray-900 text-white dark:bg-white/15 dark:text-white px-2.5 py-0.5 text-[11px] font-semibold">
@@ -105,23 +213,52 @@ export default function Project({
                 </span>
               )}
               {isFeatured && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200 ring-1 ring-inset ring-amber-500/30 px-2.5 py-0.5 text-[11px] font-semibold">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-900 ring-1 ring-inset ring-amber-400/40 dark:bg-amber-400/20 dark:text-amber-200 dark:ring-amber-500/30 px-2.5 py-0.5 text-[11px] font-semibold">
                   <BsStars className="text-[10px]" />
                   Featured
                 </span>
               )}
             </div>
             {clientLabel && (
-              <span className="text-[11px] font-medium text-gray-600 dark:text-gray-300 truncate">
+              <span className="inline-flex items-center rounded-full bg-white/90 text-slate-700 ring-1 ring-inset ring-slate-900/10 dark:bg-white/10 dark:text-white/80 dark:ring-white/15 px-2.5 py-0.5 text-[11px] font-medium truncate max-w-[13rem]">
                 {clientLabel}
               </span>
             )}
           </div>
+
+          {/* Center Architectural Emblem + KPI Tiles */}
+          <div className="relative z-10 my-auto pt-4 pb-2 flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-slate-900 shadow-sm ring-1 ring-slate-900/10 dark:bg-gray-950/70 dark:text-white dark:ring-white/15">
+              <ProjectVisualIcon title={title} category={category} />
+            </span>
+            <div className="min-w-0">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-white/60">
+                {hasLink ? 'Live Full-Stack Build' : 'Enterprise Architecture · NDA'}
+              </div>
+              <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                {role || title}
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Metric Pills */}
+          {visibleMetrics.length > 0 && (
+            <div className="relative z-10 flex flex-wrap gap-1.5 pt-1">
+              {visibleMetrics.map((metric) => (
+                <span
+                  key={metric}
+                  className="inline-flex items-center rounded-lg bg-white text-slate-800 ring-1 ring-inset ring-slate-900/10 shadow-sm dark:bg-gray-950/65 dark:text-white/90 dark:backdrop-blur-md dark:ring-white/15 px-2.5 py-1 text-[11px] font-medium"
+                >
+                  {metric}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       {/* Body */}
-      <div className="flex flex-col flex-1 p-5 sm:p-6">
+      <div className="flex flex-col flex-1 p-5 sm:p-6 min-w-0">
         {imageUrl && clientLabel && (
           <div className="sm:hidden text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-1">
             {clientLabel}
@@ -166,9 +303,13 @@ export default function Project({
               </span>
             ))}
             {extraTagCount > 0 && (
-              <span className="rounded-full bg-black/[0.04] dark:bg-white/5 px-2.5 py-0.5 text-[11px] font-medium text-gray-500 dark:text-gray-400">
+              <button
+                type="button"
+                onClick={onSelectDetails}
+                className="rounded-full bg-black/[0.06] dark:bg-white/15 px-2.5 py-0.5 text-[11px] font-medium text-gray-600 dark:text-gray-300 hover:bg-black/10 transition"
+              >
                 +{extraTagCount}
-              </span>
+              </button>
             )}
           </div>
         )}
@@ -192,7 +333,7 @@ export default function Project({
             </span>
           )}
 
-          {(onSelectDetails && (hasMoreDetails || highlights.length > 0)) && (
+          {onSelectDetails && (hasMoreDetails || highlights.length > 0) && (
             <button
               type="button"
               onClick={onSelectDetails}

@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
       role: formData.get('role'),
       clientLabel: formData.get('clientLabel'),
       description: formData.get('description'),
+      metrics: formData.get('metrics'),
       highlights: formData.get('highlights'),
       tags: formData.get('tags'),
       imageKey,
