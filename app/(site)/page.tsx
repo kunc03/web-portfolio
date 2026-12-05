@@ -7,6 +7,7 @@ import Experiences from '@/components/experiences';
 import SectionDivider from '@/components/section-divider';
 import { getAbout } from '@/lib/about';
 import { getExperiences } from '@/lib/experiences';
+import { getHome } from '@/lib/home';
 import { getProjects } from '@/lib/projects';
 import { getSkills } from '@/lib/skills';
 import 'primereact/resources/themes/lara-light-blue/theme.css';
@@ -16,11 +17,17 @@ import 'primeicons/primeicons.css';
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const [about, projects, skills, experiences] = await Promise.all([getAbout(), getProjects(), getSkills(), getExperiences()]);
+  const [home, about, projects, skills, experiences] = await Promise.all([
+    getHome(),
+    getAbout(),
+    getProjects(),
+    getSkills(),
+    getExperiences(),
+  ]);
 
   return (
     <div className="flex flex-col items-center px-4">
-      <Intro />
+      <Intro home={home} />
       <SectionDivider />
       <About paragraphs={about.paragraphs} />
       <Projects projects={projects} />

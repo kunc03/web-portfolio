@@ -7,6 +7,7 @@ export const dynamic = 'force-dynamic';
 
 const NAV_ITEMS = [
   { href: '/admin/menu', label: 'Menu' },
+  { href: '/admin/home', label: 'Home' },
   { href: '/admin/about', label: 'About' },
   { href: '/admin/projects', label: 'Projects' },
   { href: '/admin/skills', label: 'Skills' },
