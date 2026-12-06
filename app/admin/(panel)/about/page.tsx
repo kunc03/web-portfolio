@@ -3,17 +3,54 @@ export const dynamic = 'force-dynamic';
 import { getAbout } from '@/lib/about';
 import { isDbConfigured } from '@/lib/db';
 
-export default async function AdminAboutPage() {
+export default async function AdminAboutPage(props: {
+  searchParams?: Promise<{ saved?: string; synced?: string; error?: string }>;
+}) {
+  const searchParams = await props.searchParams;
+  const saved = searchParams?.saved === '1';
+  const synced = searchParams?.synced === '1';
+  const error = searchParams?.error ?? null;
+
   const dbReady = isDbConfigured();
   const about = await getAbout();
   const content = about.paragraphs.join('\n\n');
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">About</h1>
-        <p className="text-sm text-gray-600 dark:text-white/70 mt-1">Kelola konten About untuk section di homepage.</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">About</h1>
+          <p className="text-sm text-gray-600 dark:text-white/70 mt-1">Kelola konten About untuk section di homepage.</p>
+        </div>
+
+        <form action="/api/admin/about/seed-cv" method="post">
+          <button
+            type="submit"
+            disabled={!dbReady}
+            className="h-10 px-4 rounded-xl bg-sky-700 text-white text-xs sm:text-sm font-medium hover:bg-sky-800 disabled:opacity-50 transition"
+          >
+            + Sync About dari CV
+          </button>
+        </form>
       </div>
+
+      {saved && (
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
+          Konten About berhasil disimpan.
+        </div>
+      )}
+
+      {synced && (
+        <div className="rounded-xl border border-sky-500/30 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:bg-sky-500/10 dark:text-sky-200">
+          Konten About berhasil disinkronkan dengan CV terbaru.
+        </div>
+      )}
+
+      {error && (
+        <div className="rounded-xl border border-red-500/30 bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-500/10 dark:text-red-200">
+          {error}
+        </div>
+      )}
 
       <section className="rounded-2xl border border-black/10 dark:border-white/10 bg-white/70 dark:bg-white/10 overflow-hidden">
         <form action="/api/admin/about/update" method="post" className="p-4 sm:p-6 space-y-4">

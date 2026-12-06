@@ -2,6 +2,24 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  html,
+  body {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  a,
+  button,
+  summary,
+  input,
+  select,
+  textarea,
+  [role='button'] {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+}
+
 html {
   --line-color: #e5e7eb;
   background-color: #e0f7fa;
@@ -91,4 +109,27 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+@keyframes skills-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-skills-marquee {
+  animation: skills-marquee 32s linear infinite;
+}
+
+.animate-skills-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-skills-marquee {
+    animation: none;
+  }
 }

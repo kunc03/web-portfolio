@@ -5,6 +5,10 @@ import { BsMoon, BsSun } from 'react-icons/bs';
 
 type Theme = 'light' | 'dark';
 
+type ViewTransitionDocument = Document & {
+  startViewTransition?: (callback: () => void) => { ready: Promise<void> };
+};
+
 export default function ThemeSwitch() {
   const [theme, setTheme] = useState<Theme>('light');
 
@@ -23,14 +27,16 @@ export default function ThemeSwitch() {
     };
 
     const nextTheme = theme === 'light' ? 'dark' : 'light';
+    const doc = document as ViewTransitionDocument;
 
-    // Fallback for browsers that don't support View Transitions
-    if (!document.startViewTransition) {
+    // Fallback for browsers that don't support View Transitions or reduced motion
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!doc.startViewTransition || prefersReducedMotion) {
       performThemeChange(nextTheme);
       return;
     }
 
-    const transition = document.startViewTransition(() => {
+    const transition = doc.startViewTransition(() => {
       performThemeChange(nextTheme);
     });
 
@@ -73,6 +79,8 @@ export default function ThemeSwitch() {
 
   return (
     <button
+      type="button"
+      aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
       className="fixed bottom-5 right-5 sm:bottom-8 sm:right-8 z-50 bg-sky-50 w-[3rem] h-[3rem] bg-opacity-80 backdrop-blur-[0.5rem] border border-white border-opacity-40 shadow-2xl rounded-full flex items-center justify-center hover:scale-[1.15] active:scale-105 transition-all dark:bg-gray-950"
       onClick={toggleTheme}
     >

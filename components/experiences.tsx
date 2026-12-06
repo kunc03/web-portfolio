@@ -87,7 +87,7 @@ function WorkTimelineCard({ item, index }: { item: ExperienceItem; index: number
               <p className="mt-1 text-xs sm:text-sm font-medium text-gray-600 dark:text-white/70">
                 {item.company}
                 {item.company && item.location && (
-                  <span className="mx-1.5 text-gray-400 dark:text-white/35" aria-hidden="true">
+                  <span className="mx-1.5 text-gray-400 dark:text-white/40" aria-hidden="true">
                     ·
                   </span>
                 )}

@@ -15,7 +15,8 @@ export type HomeContent = {
 };
 
 export const DEFAULT_HOME: HomeContent = {
-  headline: "**Hello, I'm Bagus Kuncoro Aziz.** A passionate *front-end Developer* based in Pekalongan, Indonesia.",
+  headline:
+    "**Hello, I'm Bagus Kuncoro Aziz.** A *Frontend Software Engineer* building secure, localized **React**, **Next.js** & **Vue/Nuxt** enterprise web apps.",
   profileImageUrl: '/Bisa2.png',
   profileAlt: 'Kunc portrait',
   contactLabel: 'Contact me here',

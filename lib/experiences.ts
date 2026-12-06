@@ -35,15 +35,28 @@ export const CV_EXPERIENCES: Array<Omit<ExperienceItem, 'id' | 'sortOrder'>> = [
     role: 'Full-Time Developer',
     category: 'Full-Time',
     description:
-      'Led frontend architecture and shipped full-stack features across 10+ production web applications for Japanese and Indonesian enterprise clients.',
+      'Led frontend architecture and shipped secure, full-stack features across 10+ production web applications for Japanese and Indonesian enterprise clients, spanning React/Next.js, Vue/Nuxt, and AWS infrastructure hardening.',
     highlights: [
-      '**Multi-Client Production Delivery:** Shipped 10+ production web applications using Nuxt 3/4, Vue 3, React, Next.js, TypeScript, Laravel, Supabase, and Firebase.',
-      '**Gamification Ecosystem Ownership:** Engineered a configurable gacha/spin web platform and launched 7+ live Japanese tourism & event campaigns (1,400+ frontend & 850+ Laravel commits).',
-      '**E-Commerce & Stripe Engineering:** Primary frontend developer (570+ commits) for a 5-language Japanese B2B2C platform with Stripe Elements checkout, subscriptions, JST cutoff RPCs, and Vitest E2E suites.',
-      '**Real-Time & Hardware Integrations:** Built Web NFC player check-in with Firestore offline sync, real-time WebSocket dashboards (Laravel Echo / Socket.io), and automated KTP/NIK OCR validation workflows.',
-      '**Backend, Security & Optimization:** Built signed streaming CSV UTF-8 exports (100,000+ rows), Service Worker media caching, anti-double-spin locks, and Docker/FrankenPHP hardening.',
+      '**Enterprise Portals & Multi-Client Delivery:** Shipped 10+ production web applications across React, Next.js, TypeScript, Nuxt 3/4, Vue 3, Laravel, Supabase, and Firebase—modernizing enterprise certification, risk analytics, and multi-tenant workflows.',
+      '**E-Commerce, Localization & Automated Testing:** Served as primary frontend developer (570+ commits) for a 5-language Japanese B2B2C platform with Chrome-tabbed admin console, Stripe Elements checkout, JST cutoff RPCs, and Vitest E2E suites.',
+      '**RBAC, Real-Time Sync & Concurrency:** Engineered a 27-permission RBAC matrix enforced across UI, Firestore Security Rules, and Cloud Functions v2, alongside IndexedDB offline caching, WebSocket sync (Socket.io / Pusher / Echo), and anti-double-submit locks.',
+      '**AWS Cloud Forensics & Incident Hardening:** Led read-only AWS security forensics across 9+ containerized production apps using EC2, EBS Snapshot comparison, CloudShell, CloudWatch, CloudTrail, IAM, and Amazon SES—restricting VPC/RDS security groups, enforcing IMDSv2, and auditing 113k+ Git commits across 74 repositories.',
+      '**Zero-Data-Loss CVE Patching & Optimization:** Patched critical unauthenticated RCE vulnerabilities across 9 live Docker/FrankenPHP services via two-stage image validation (~30–40s swap, zero data loss), Nginx `/storage` execution blocks, signed 100k+ row streaming CSV exports, and Service Worker caching.',
     ],
-    techStack: ['Nuxt 3/4', 'Vue 3', 'React', 'Next.js', 'TypeScript', 'Laravel', 'Supabase', 'Firebase', 'Stripe', 'Vitest'],
+    techStack: [
+      'React',
+      'Next.js',
+      'TypeScript',
+      'Nuxt 3/4',
+      'Vue 3',
+      'RBAC & Web Security',
+      'AWS (EC2, IAM, SES, CloudWatch, CloudTrail)',
+      'Docker',
+      'Supabase',
+      'Firebase',
+      'Vitest',
+      'i18n',
+    ],
     linkUrl: '',
     icon: 'pi pi-briefcase',
     isFeatured: true,
@@ -60,7 +73,7 @@ export const CV_EXPERIENCES: Array<Omit<ExperienceItem, 'id' | 'sortOrder'>> = [
     description:
       'Built modular, accessible UI components and multi-step forms with modern validation and internationalization practices.',
     highlights: [
-      '**Reusable UI & Validation Architecture:** Built modular components and multi-step forms using Next.js, React, Zustand, Zod, Tailwind CSS, and Shadcn UI following modern i18n practices.',
+      '**Reusable UI & Validation Architecture:** Built modular, accessible components and multi-step forms from Figma design specs using Next.js, React, Zustand, Zod, Tailwind CSS, and Shadcn UI following modern i18n practices.',
       '**Accelerated Promotion:** Demonstrated strong ownership and code quality across client deliverables, earning a full-time promotion within 3 months.',
     ],
     techStack: ['Next.js', 'React', 'Zustand', 'Zod', 'Tailwind CSS', 'Shadcn UI', 'i18n'],
@@ -541,14 +554,13 @@ export async function seedCvExperiences(): Promise<{ added: number; updated: num
   await pool.query('BEGIN');
   try {
     const fullTimeCv = CV_EXPERIENCES[0]!;
-    const legacyFullTime = existingRows.find(
+    const existingFullTime = existingRows.find(
       (r) =>
         normalizeEntryType(r.entry_type) === 'work' &&
-        r.title.trim().toLowerCase() === 'frontend developer' &&
         r.company.trim().toLowerCase() === 'pt dynamic talenta navigator' &&
-        (!Array.isArray(r.highlights) || r.highlights.length === 0)
+        (r.title.trim().toLowerCase() === 'frontend developer' || r.title.trim().toLowerCase() === fullTimeCv.title.toLowerCase())
     );
-    if (legacyFullTime && !existingByKey.has(`work::${fullTimeCv.title.toLowerCase()}`)) {
+    if (existingFullTime) {
       await pool.query(
         `
           UPDATE experiences
@@ -564,7 +576,7 @@ export async function seedCvExperiences(): Promise<{ added: number; updated: num
           WHERE id = $1
         `,
         [
-          legacyFullTime.id,
+          existingFullTime.id,
           fullTimeCv.title,
           fullTimeCv.role,
           fullTimeCv.category,

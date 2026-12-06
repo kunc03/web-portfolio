@@ -1,9 +1,10 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import type { StaticImageData } from 'next/image';
 import { BsArrowUpRight, BsCheckCircleFill, BsLockFill, BsStars } from 'react-icons/bs';
-import { FiBox, FiCode, FiCpu, FiGlobe, FiLayers, FiShield, FiShoppingBag, FiZap } from 'react-icons/fi';
+import { FiBox, FiCode, FiCpu, FiGlobe, FiLayers, FiMapPin, FiShield, FiShoppingBag, FiZap } from 'react-icons/fi';
 
 export type ProjectProps = {
   id?: number;
@@ -24,10 +25,12 @@ export type ProjectProps = {
 };
 
 const CATEGORY_GRADIENTS: Record<string, string> = {
+  'case study':
+    'from-emerald-50/90 via-white to-sky-50/90 dark:from-emerald-500/20 dark:via-slate-900/95 dark:to-sky-900/30',
   production:
-    'from-white via-sky-50/90 to-emerald-50/85 dark:from-sky-500/20 dark:via-emerald-500/10 dark:to-slate-900/90',
+    'from-white via-sky-50/90 to-emerald-50/90 dark:from-sky-500/20 dark:via-emerald-500/10 dark:to-slate-900/90',
   client:
-    'from-white via-indigo-50/90 to-sky-50/85 dark:from-indigo-500/20 dark:via-sky-500/10 dark:to-slate-900/90',
+    'from-white via-indigo-50/90 to-sky-50/90 dark:from-indigo-500/20 dark:via-sky-500/10 dark:to-slate-900/90',
   personal:
     'from-white via-violet-50/90 to-fuchsia-50/80 dark:from-violet-500/20 dark:via-fuchsia-500/10 dark:to-slate-900/90',
 };
@@ -39,9 +42,124 @@ function getProjectAccentGradient(category: string) {
   );
 }
 
+function ArchitecturePreview({ title, category }: { title: string; category: string }) {
+  const key = `${title} ${category}`.toLowerCase();
+
+  if (key.includes('esg') || key.includes('sustainability')) {
+    return (
+      <div className="mt-2 rounded-xl border border-emerald-500/20 bg-white/90 dark:bg-gray-950/75 p-2.5 shadow-sm">
+        <div className="flex items-center justify-between text-[10px] font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+          <span>RBAC: Auditor · TTL Cache: HIT</span>
+          <span className="text-emerald-700 dark:text-emerald-300">Scope 1–3 Live</span>
+        </div>
+        <div className="grid grid-cols-3 gap-1.5 items-end h-10">
+          <div className="rounded bg-emerald-500/75 h-6 flex items-end px-1 text-[9px] font-bold text-white">S1</div>
+          <div className="rounded bg-sky-500/75 h-8 flex items-end px-1 text-[9px] font-bold text-white">S2</div>
+          <div className="rounded bg-indigo-500/75 h-10 flex items-end px-1 text-[9px] font-bold text-white">S3</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (key.includes('ocr') || key.includes('certification') || key.includes('exam')) {
+    return (
+      <div className="mt-2 rounded-xl border border-sky-500/20 bg-white/90 dark:bg-gray-950/75 p-2.5 shadow-sm text-[10px]">
+        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 font-semibold mb-1">
+          <span>Socket.io Sync Timer</span>
+          <span className="rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5">KTP OCR Verified</span>
+        </div>
+        <div className="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
+          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">React + Redux</span>
+          <span>→</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">MUI Grid</span>
+          <span>→</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">PDF/XLS</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (key.includes('rbac') || key.includes('nfc') || key.includes('scoring')) {
+    return (
+      <div className="mt-2 rounded-xl border border-amber-500/20 bg-white/90 dark:bg-gray-950/75 p-2.5 shadow-sm text-[10px]">
+        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 font-semibold mb-1">
+          <span>27-Permission RBAC</span>
+          <span className="text-sky-700 dark:text-sky-300">IndexedDB Offline PWA</span>
+        </div>
+        <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
+          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">UI Guards</span>
+          <span>→</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Firestore Rules</span>
+          <span>→</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Functions v2</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (key.includes('e-commerce') || key.includes('qr-agent')) {
+    return (
+      <div className="mt-2 rounded-xl border border-indigo-500/20 bg-white/90 dark:bg-gray-950/75 p-2.5 shadow-sm text-[10px]">
+        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 font-semibold mb-1">
+          <span>EN · JA · ID · KO · ZH</span>
+          <span className="text-indigo-700 dark:text-indigo-300">Vitest E2E Pass</span>
+        </div>
+        <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
+          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Stripe Elements</span>
+          <span>·</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">JST RPC</span>
+          <span>·</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Audit Logs</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (key.includes('map') || key.includes('mall') || key.includes('retail complex') || key.includes('tenant')) {
+    return (
+      <div className="mt-2 rounded-xl border border-emerald-500/20 bg-white/90 dark:bg-gray-950/75 p-2.5 shadow-sm text-[10px]">
+        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 font-semibold mb-1">
+          <span>Mapplic Spatial Floorplan</span>
+          <span className="text-emerald-700 dark:text-emerald-300">Strapi CMS Sync</span>
+        </div>
+        <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
+          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Next.js</span>
+          <span>+</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Shadcn UI</span>
+          <span>→</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Zones &amp; Directory</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (key.includes('recruitment') || key.includes('portal')) {
+    return (
+      <div className="mt-2 rounded-xl border border-sky-500/20 bg-white/90 dark:bg-gray-950/75 p-2.5 shadow-sm text-[10px]">
+        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 font-semibold mb-1">
+          <span>4 Integrated Portals</span>
+          <span className="text-sky-700 dark:text-sky-300">5 Locales</span>
+        </div>
+        <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
+          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Candidate</span>
+          <span>+</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Employer</span>
+          <span>→</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Deno/Hono + RLS</span>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}
+
 function ProjectVisualIcon({ title, category }: { title: string; category: string }) {
   const haystack = `${title} ${category}`.toLowerCase();
   const cls = 'w-5 h-5';
+  if (haystack.includes('map') || haystack.includes('mall') || haystack.includes('tenant')) {
+    return <FiMapPin className={cls} aria-hidden="true" />;
+  }
   if (haystack.includes('e-commerce') || haystack.includes('commerce') || haystack.includes('store')) {
     return <FiShoppingBag className={cls} aria-hidden="true" />;
   }
@@ -120,7 +238,7 @@ export default function Project({
     <article
       className={[
         'group flex flex-col h-full w-full min-w-0 rounded-2xl',
-        'border border-black/10 dark:border-white/12',
+        'border border-black/10 dark:border-white/[0.12]',
         'bg-white/95 dark:bg-white/[0.06] backdrop-blur-md',
         'shadow-sm hover:shadow-xl hover:border-black/20 dark:hover:border-white/25 transition-all duration-300 overflow-hidden',
         isSpotlight ? 'md:grid md:grid-cols-[1.08fr_1fr]' : '',
@@ -226,19 +344,22 @@ export default function Project({
             )}
           </div>
 
-          {/* Center Architectural Emblem + KPI Tiles */}
-          <div className="relative z-10 my-auto pt-4 pb-2 flex items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-slate-900 shadow-sm ring-1 ring-slate-900/10 dark:bg-gray-950/70 dark:text-white dark:ring-white/15">
-              <ProjectVisualIcon title={title} category={category} />
-            </span>
-            <div className="min-w-0">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-white/60">
-                {hasLink ? 'Live Full-Stack Build' : 'Enterprise Architecture · NDA'}
-              </div>
-              <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">
-                {role || title}
+          {/* Center Architectural Emblem + Mini Schematic */}
+          <div className="relative z-10 my-auto pt-3 pb-2">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-slate-900 shadow-sm ring-1 ring-slate-900/10 dark:bg-gray-950/70 dark:text-white dark:ring-white/15">
+                <ProjectVisualIcon title={title} category={category} />
+              </span>
+              <div className="min-w-0">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-white/60">
+                  {hasLink ? (linkUrl.startsWith('/') ? 'Interactive Live Demo' : 'Live Full-Stack Build') : 'Enterprise Architecture · NDA'}
+                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                  {role || title}
+                </div>
               </div>
             </div>
+            <ArchitecturePreview title={title} category={category} />
           </div>
 
           {/* Bottom Metric Pills */}
@@ -247,7 +368,7 @@ export default function Project({
               {visibleMetrics.map((metric) => (
                 <span
                   key={metric}
-                  className="inline-flex items-center rounded-lg bg-white text-slate-800 ring-1 ring-inset ring-slate-900/10 shadow-sm dark:bg-gray-950/65 dark:text-white/90 dark:backdrop-blur-md dark:ring-white/15 px-2.5 py-1 text-[11px] font-medium"
+                  className="inline-flex items-center rounded-lg bg-white text-slate-800 ring-1 ring-inset ring-slate-900/10 shadow-sm dark:bg-gray-950/75 dark:text-white/90 dark:backdrop-blur-md dark:ring-white/15 px-2.5 py-1 text-[11px] font-medium"
                 >
                   {metric}
                 </span>
@@ -317,15 +438,25 @@ export default function Project({
         {/* Footer Actions */}
         <div className="mt-auto pt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-black/5 dark:border-white/10">
           {hasLink ? (
-            <a
-              href={linkUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-gray-900 text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200 px-4 py-2 text-xs sm:text-sm font-semibold transition active:scale-95"
-            >
-              {resolvedCta}
-              <BsArrowUpRight className="text-xs" />
-            </a>
+            linkUrl.startsWith('/') ? (
+              <Link
+                href={linkUrl}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-gray-900 text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200 px-4 py-2 text-xs sm:text-sm font-semibold transition active:scale-95"
+              >
+                {resolvedCta}
+                <BsArrowUpRight className="text-xs" />
+              </Link>
+            ) : (
+              <a
+                href={linkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-gray-900 text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200 px-4 py-2 text-xs sm:text-sm font-semibold transition active:scale-95"
+              >
+                {resolvedCta}
+                <BsArrowUpRight className="text-xs" />
+              </a>
+            )
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 px-3.5 py-1.5 text-xs font-medium">
               <BsLockFill className="text-[11px] text-gray-500 dark:text-gray-400" />

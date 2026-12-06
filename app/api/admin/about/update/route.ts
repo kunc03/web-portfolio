@@ -29,6 +29,8 @@ export async function POST(req: NextRequest) {
 
   revalidatePath('/');
   revalidatePath('/admin/about');
-  return NextResponse.redirect(getReturnUrl(req), 303);
+  const redirectUrl = getReturnUrl(req);
+  redirectUrl.searchParams.set('saved', '1');
+  return NextResponse.redirect(redirectUrl, 303);
 }
 
