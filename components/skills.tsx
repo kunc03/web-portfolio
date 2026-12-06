@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import Link from 'next/link';
 import SectionHeading from './section-heading';
 import { useSectionInView } from '@/lib/hooks';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -36,7 +35,7 @@ import {
   SiVuedotjs,
   SiZod,
 } from 'react-icons/si';
-import { BsArrowUpRight, BsStars } from 'react-icons/bs';
+import { BsStars } from 'react-icons/bs';
 import { FiCloud, FiCode, FiDatabase, FiGlobe, FiLayers, FiMapPin, FiShield, FiTerminal, FiZap } from 'react-icons/fi';
 
 type SkillGroup = {
@@ -145,22 +144,18 @@ function getSkillVisual(skillName: string): { icon: React.ReactNode; colorClass:
   return { icon: <FiLayers className={cls} aria-hidden="true" />, colorClass: 'text-slate-500 dark:text-slate-300' };
 }
 
-function getSkillInsight(skillName: string): { detail: string; badge: string; demoHref?: string; demoLabel?: string } {
+function getSkillInsight(skillName: string): { badge: string; detail: string } {
   const s = skillName.toLowerCase();
   if (s.includes('react')) {
     return {
       badge: 'Enterprise Portals & Interactive UI',
-      detail: 'Built large-scale certification/OCR exam portals (Redux + MUI), QR tax-refund apps, and the live React 19 ESG & RBAC Console.',
-      demoHref: '/showcase/esg-analytics',
-      demoLabel: 'Open React ESG Demo',
+      detail: 'Built and maintained large-scale certification/OCR exam portals (Redux + MUI), QR tax-refund apps, and production Next.js retail platforms.',
     };
   }
   if (s.includes('next')) {
     return {
       badge: 'SSR, App Router & Full-Stack',
-      detail: 'Shipped production multi-step web apps, Server Actions, PostgreSQL CMS APIs, and dynamic Open Graph / SEO pipelines.',
-      demoHref: '/showcase/esg-analytics',
-      demoLabel: 'View Case Study',
+      detail: 'Shipped production retail & lifestyle portals (Mapplic + Strapi), multi-step tax-refund flows, PostgreSQL CMS APIs, and Open Graph pipelines.',
     };
   }
   if (s.includes('typescript')) {
@@ -245,8 +240,6 @@ function getSkillInsight(skillName: string): { detail: string; badge: string; de
     return {
       badge: 'Defense-in-Depth Access Control',
       detail: 'Built 27-permission RBAC matrices, httpOnly HMAC-SHA256 sessions, Nginx execution hardening, and secret rotation plans.',
-      demoHref: '/showcase/esg-analytics',
-      demoLabel: 'Test RBAC Matrix',
     };
   }
   if (s.includes('vitest')) {
@@ -259,8 +252,6 @@ function getSkillInsight(skillName: string): { detail: string; badge: string; de
     return {
       badge: '5–6 Locale Localization',
       detail: 'Delivered multi-language experiences (EN, JA, ID, KO, ZH) with locale-aware date/number formatting and timezone RPCs.',
-      demoHref: '/showcase/esg-analytics',
-      demoLabel: 'Try 4-Locale Switcher',
     };
   }
   if (s.includes('service worker') || s.includes('indexeddb') || s.includes('pwa')) {
@@ -583,16 +574,6 @@ export default function Skills({ skills }: { skills: string[] }) {
               <p className="mt-1 text-xs sm:text-sm text-gray-700 dark:text-gray-200 leading-relaxed">{activeInsight.detail}</p>
             </div>
           </div>
-
-          {activeInsight.demoHref && (
-            <Link
-              href={activeInsight.demoHref}
-              className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full bg-gray-900 text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200 px-4 py-2 text-xs font-semibold transition"
-            >
-              {activeInsight.demoLabel}
-              <BsArrowUpRight className="text-[11px]" />
-            </Link>
-          )}
         </motion.div>
       </AnimatePresence>
     </section>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import clsx from 'clsx';
@@ -126,51 +126,134 @@ export default function Header() {
             </span>
           </Link>
 
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            aria-expanded={mobileOpen}
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/5 dark:bg-white/10 text-gray-800 dark:text-gray-100 hover:bg-black/10 dark:hover:bg-white/15 transition"
-          >
-            {mobileOpen ? <HiX className="text-lg" /> : <HiMenuAlt3 className="text-lg" />}
-          </button>
+          <MotionConfig reducedMotion="user">
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.9 }}
+              onClick={() => setMobileOpen((prev) => !prev)}
+              aria-expanded={mobileOpen}
+              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className={clsx(
+                'relative inline-flex h-8 w-8 items-center justify-center rounded-full text-gray-800 dark:text-gray-100 transition-colors duration-200',
+                mobileOpen
+                  ? 'bg-black/10 dark:bg-white/15 ring-1 ring-black/10 dark:ring-white/15'
+                  : 'bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15'
+              )}
+            >
+              <span className="relative inline-flex h-5 w-5 items-center justify-center">
+                <AnimatePresence initial={false}>
+                  {mobileOpen ? (
+                    <motion.span
+                      key="close-icon"
+                      initial={{ opacity: 0, rotate: -90, scale: 0.55 }}
+                      animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                      exit={{ opacity: 0, rotate: -90, scale: 0.55 }}
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      className="absolute inset-0 inline-flex items-center justify-center"
+                    >
+                      <HiX className="text-lg" />
+                    </motion.span>
+                  ) : (
+                    <motion.span
+                      key="menu-icon"
+                      initial={{ opacity: 0, rotate: 90, scale: 0.55 }}
+                      animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                      exit={{ opacity: 0, rotate: 90, scale: 0.55 }}
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      className="absolute inset-0 inline-flex items-center justify-center"
+                    >
+                      <HiMenuAlt3 className="text-lg" />
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </span>
+            </motion.button>
+          </MotionConfig>
         </motion.div>
 
-        <AnimatePresence>
-          {mobileOpen && (
-            <motion.nav
-              aria-label="Mobile navigation"
-              initial={{ opacity: 0, y: -8, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -8, scale: 0.98 }}
-              transition={{ duration: 0.18 }}
-              className="mt-2 rounded-2xl p-2.5 border border-black/10 dark:border-white/10 bg-white/95 dark:bg-gray-950/95 backdrop-blur-xl shadow-2xl"
-            >
-              <ul className="grid grid-cols-2 gap-1.5">
-                {menuLinks.map((link) => {
-                  const isActive = activeSection === link.href;
-                  return (
-                    <li key={link.id}>
-                      <Link
-                        href={resolveMenuHref(link.href)}
-                        onClick={() => handleNavClick(link.href)}
-                        className={clsx(
-                          'flex items-center justify-center rounded-xl px-3 py-2.5 text-sm font-medium transition select-none active:scale-[0.98]',
-                          isActive
-                            ? 'bg-gray-900 text-white dark:bg-white/15 dark:text-white'
-                            : 'text-gray-700 active:bg-black/10 dark:text-gray-300 dark:active:bg-white/15 sm:hover:bg-black/5 dark:sm:hover:bg-white/10'
-                        )}
+        <MotionConfig reducedMotion="user">
+          <AnimatePresence initial={false}>
+            {mobileOpen && (
+              <motion.nav
+                aria-label="Mobile navigation"
+                initial="closed"
+                animate="open"
+                exit="closed"
+                variants={{
+                  closed: {
+                    opacity: 0,
+                    y: -12,
+                    scale: 0.95,
+                    transition: { duration: 0.18, ease: [0.4, 0, 0.2, 1] },
+                  },
+                  open: {
+                    opacity: 1,
+                    y: 0,
+                    scale: 1,
+                    transition: {
+                      type: 'spring',
+                      stiffness: 400,
+                      damping: 30,
+                      mass: 0.8,
+                    },
+                  },
+                }}
+                className="mt-2 origin-top rounded-2xl p-2.5 border border-black/10 dark:border-white/10 bg-white/95 dark:bg-gray-950/95 backdrop-blur-xl shadow-2xl"
+              >
+                <motion.ul
+                  className="grid grid-cols-2 gap-1.5"
+                  variants={{
+                    open: {
+                      transition: {
+                        staggerChildren: 0.03,
+                        delayChildren: 0.04,
+                      },
+                    },
+                    closed: {
+                      transition: {
+                        staggerChildren: 0,
+                      },
+                    },
+                  }}
+                >
+                  {menuLinks.map((link) => {
+                    const isActive = activeSection === link.href;
+                    return (
+                      <motion.li
+                        key={link.id}
+                        variants={{
+                          closed: {
+                            opacity: 0,
+                            y: -6,
+                            transition: { duration: 0.12, ease: 'easeIn' },
+                          },
+                          open: {
+                            opacity: 1,
+                            y: 0,
+                            transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
+                          },
+                        }}
                       >
-                        {link.name}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </motion.nav>
-          )}
-        </AnimatePresence>
+                        <Link
+                          href={resolveMenuHref(link.href)}
+                          onClick={() => handleNavClick(link.href)}
+                          className={clsx(
+                            'flex items-center justify-center rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150 select-none active:scale-[0.98]',
+                            isActive
+                              ? 'bg-gray-900 text-white dark:bg-white/15 dark:text-white'
+                              : 'text-gray-700 active:bg-black/10 dark:text-gray-300 dark:active:bg-white/15 sm:hover:bg-black/5 dark:sm:hover:bg-white/10'
+                          )}
+                        >
+                          {link.name}
+                        </Link>
+                      </motion.li>
+                    );
+                  })}
+                </motion.ul>
+              </motion.nav>
+            )}
+          </AnimatePresence>
+        </MotionConfig>
       </div>
 
       {/* Desktop Header: Original Floating Pill with Sliding Active Indicator */}
