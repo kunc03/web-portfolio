@@ -25,8 +25,6 @@ export type ProjectProps = {
 };
 
 const CATEGORY_GRADIENTS: Record<string, string> = {
-  'case study':
-    'from-emerald-50/90 via-white to-sky-50/90 dark:from-emerald-500/20 dark:via-slate-900/95 dark:to-sky-900/30',
   production:
     'from-white via-sky-50/90 to-emerald-50/90 dark:from-sky-500/20 dark:via-emerald-500/10 dark:to-slate-900/90',
   client:
@@ -44,22 +42,6 @@ function getProjectAccentGradient(category: string) {
 
 function ArchitecturePreview({ title, category }: { title: string; category: string }) {
   const key = `${title} ${category}`.toLowerCase();
-
-  if (key.includes('esg') || key.includes('sustainability')) {
-    return (
-      <div className="mt-2 rounded-xl border border-emerald-500/20 bg-white/90 dark:bg-gray-950/75 p-2.5 shadow-sm">
-        <div className="flex items-center justify-between text-[10px] font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-          <span>RBAC: Auditor · TTL Cache: HIT</span>
-          <span className="text-emerald-700 dark:text-emerald-300">Scope 1–3 Live</span>
-        </div>
-        <div className="grid grid-cols-3 gap-1.5 items-end h-10">
-          <div className="rounded bg-emerald-500/75 h-6 flex items-end px-1 text-[9px] font-bold text-white">S1</div>
-          <div className="rounded bg-sky-500/75 h-8 flex items-end px-1 text-[9px] font-bold text-white">S2</div>
-          <div className="rounded bg-indigo-500/75 h-10 flex items-end px-1 text-[9px] font-bold text-white">S3</div>
-        </div>
-      </div>
-    );
-  }
 
   if (key.includes('ocr') || key.includes('certification') || key.includes('exam')) {
     return (

@@ -25,26 +25,6 @@ type StoredProject = Omit<ProjectItem, 'imageUrl'>;
 
 export const CV_FEATURED_PROJECTS: Array<Omit<StoredProject, 'id' | 'sortOrder'>> = [
   {
-    title: 'Enterprise ESG & Sustainability Registry Console',
-    category: 'Case Study',
-    role: 'Frontend Architect & React Engineer',
-    clientLabel: 'Interactive React + RBAC Showcase',
-    description:
-      'Self-initiated React 19 & TypeScript enterprise dashboard modeling ESG emissions tracking, 3-tier RBAC role permissions, TTL-cached queries with optimistic concurrency locks, 4-language localization, and formula-safe CSV export.',
-    metrics: ['React 19 + TypeScript', '3-Role RBAC Matrix', '4 Locales · Cache & Locks'],
-    highlights: [
-      'Designed an intuitive, legacy-free enterprise table & chart workflow with instant role switching (Reporter, Auditor, Admin) enforcing view/approve/export permissions.',
-      'Implemented an in-memory stale-while-revalidate cache with TTL invalidation, optimistic status updates with double-submit concurrency locking, and error recovery.',
-      'Built 4-locale i18n formatting (EN, ID, JA, ZH) and CSV formula-injection sanitization for audit-ready reporting.',
-    ],
-    tags: ['React 19', 'Next.js 16', 'TypeScript', 'Tailwind CSS', 'RBAC', 'Concurrency & Caching', 'i18n', 'SVG Charts'],
-    imageKey: 'none',
-    linkUrl: '/showcase/esg-analytics',
-    ctaLabel: 'Launch Live Demo',
-    isFeatured: true,
-    isVisible: true,
-  },
-  {
     title: 'Enterprise Certification, Online Exam & ID-OCR Portal',
     category: 'Production',
     role: 'Frontend Engineer',
