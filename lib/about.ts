@@ -6,10 +6,9 @@ export type AboutContent = {
 
 const DEFAULT_ABOUT: AboutContent = {
   paragraphs: [
-    "I'm a Frontend Web Developer with over a year of professional experience, starting as an intern and growing into a full-time role. My daily work involves building interactive, responsive, and accessible web applications that prioritize user experience.",
-    "My journey into tech began after I graduated with a Bachelor's degree in Fisheries from Pekalongan University. While my academic background isn't in computer science, my passion for problem-solving and continuous learning led me to explore programming - particularly frontend development. Since then, I've been committed to sharpening my skills in modern web technologies.",
-    "During my time at university, I participated in a leadership-focused student organization and served as a teaching assistant for two semesters. These experiences played a key role in building the discipline, teamwork, and communication skills I carry into my professional career today.",
-    "Whether it's collaborating with a team or working independently, I thrive on turning ideas into functional and aesthetic digital experiences.",
+    "I'm a Frontend & Full-Stack Software Engineer with 2.5+ years of production experience building secure enterprise portals, financial risk dashboards, and multilingual web applications for Japanese and Indonesian clients — from analyzing requirements and signing Statements of Work (SOW) to shipping 10+ production systems. Promoted from Intern to Full-Time within 3 months, I focus on transforming complex workflows into intuitive, maintainable user experiences.",
+    "My core stack spans React, Next.js, TypeScript, Vue 3 / Nuxt 3–4, and Angular alongside Shadcn UI, Material-UI, PrimeVue, Tailwind CSS, and Strapi CMS. On the engineering and cloud side, I build 27-permission RBAC architectures, 5–6 language localization (i18n), offline caching (Service Workers & IndexedDB), concurrency-safe UI flows, automated Vitest suites, and AWS cloud security forensics & zero-data-loss CVE patching across EC2, EBS, IAM, SES, CloudWatch, and CloudTrail.",
+    "While I hold a Bachelor's degree in Fisheries from Pekalongan University (GPA 3.81), serving four semesters as a teaching assistant and training in UKM Menwa built the analytical discipline and leadership I apply daily in Agile teams — collaborating closely with UI/UX Designers (Figma design handoff & responsive UI slicing), Product Owners, Backend Engineers, and Customer Success.",
   ],
 };
 
@@ -94,5 +93,10 @@ export async function updateAbout(input: { paragraphs: unknown }) {
     `,
     [JSON.stringify(paragraphs)]
   );
+}
+
+export async function syncAboutFromCv() {
+  await updateAbout({ paragraphs: DEFAULT_ABOUT.paragraphs });
+  return DEFAULT_ABOUT;
 }
 

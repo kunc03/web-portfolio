@@ -175,3 +175,40 @@ export async function reorderSkills(input: { orderedIds: unknown }) {
     throw e;
   }
 }
+
+export async function seedCvSkills(): Promise<{ added: number; skipped: number }> {
+  if (!isDbConfigured()) throw new Error('Database is not configured');
+  await ensureSkillsTable();
+
+  const pool = getDbPool();
+  const { rows: existingRows } = await pool.query<{ name: string; sort_order: number }>('SELECT name, sort_order FROM skills');
+  const existingNames = new Set(existingRows.map((r) => r.name.trim().toLowerCase()));
+  let maxSortOrder = existingRows.reduce((max, r) => Math.max(max, r.sort_order), 0);
+
+  let added = 0;
+  let skipped = 0;
+
+  await pool.query('BEGIN');
+  try {
+    for (const s of DEFAULT_SKILLS) {
+      if (existingNames.has(s.name.trim().toLowerCase())) {
+        skipped++;
+        continue;
+      }
+      maxSortOrder += 1;
+      await pool.query('INSERT INTO skills (name, sort_order, is_visible, updated_at) VALUES ($1, $2, $3, NOW())', [
+        s.name,
+        maxSortOrder,
+        s.isVisible,
+      ]);
+      existingNames.add(s.name.trim().toLowerCase());
+      added++;
+    }
+    await pool.query('COMMIT');
+  } catch (err) {
+    await pool.query('ROLLBACK');
+    throw err;
+  }
+
+  return { added, skipped };
+}

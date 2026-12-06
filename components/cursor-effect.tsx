@@ -5,17 +5,24 @@ import { motion, useMotionValue, useSpring } from 'framer-motion';
 
 export default function CursorEffect() {
   const [isDark, setIsDark] = useState(false);
-  
-  // Motion values for raw mouse position
+  const [enabled, setEnabled] = useState(false);
+
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
 
-  // Spring physics for smooth following
   const springConfig = { damping: 25, stiffness: 150 };
   const cursorX = useSpring(mouseX, springConfig);
   const cursorY = useSpring(mouseY, springConfig);
 
   useEffect(() => {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+    if (reducedMotion || coarsePointer) {
+      setEnabled(false);
+      return;
+    }
+
+    setEnabled(true);
     const handleMouseMove = (e: MouseEvent) => {
       mouseX.set(e.clientX);
       mouseY.set(e.clientY);
@@ -25,13 +32,13 @@ export default function CursorEffect() {
       setIsDark(document.documentElement.classList.contains('dark'));
     };
 
-    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
     checkTheme();
-    
+
     const observer = new MutationObserver(checkTheme);
-    observer.observe(document.documentElement, { 
-      attributes: true, 
-      attributeFilter: ['class'] 
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
     });
 
     return () => {
@@ -39,6 +46,8 @@ export default function CursorEffect() {
       observer.disconnect();
     };
   }, [mouseX, mouseY]);
+
+  if (!enabled) return null;
 
   return (
     <motion.div
@@ -50,15 +59,14 @@ export default function CursorEffect() {
         translateY: '-50%',
       }}
     >
-      {/* The Glow/Flashlight */}
-      <div 
+      <div
         className={`w-[150px] h-[150px] rounded-full transition-colors duration-1000 ${
-          isDark 
+          isDark
             ? 'bg-[radial-gradient(circle,rgba(255,255,255,0.4)_0%,rgba(255,255,255,0)_60%)]'
             : 'bg-[radial-gradient(circle,rgba(255,210,50,0.5)_0%,rgba(255,255,255,0)_60%)]'
         }`}
         style={{
-          mixBlendMode: isDark ? 'soft-light' : 'multiply'
+          mixBlendMode: isDark ? 'soft-light' : 'multiply',
         }}
       />
     </motion.div>

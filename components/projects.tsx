@@ -2,6 +2,7 @@
 
 import React, { useMemo, useRef, useState, useEffect } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import SectionHeading from './section-heading';
 import Project, { isUnoptimizedImage } from './project';
 import { useSectionInView } from '@/lib/hooks';
@@ -71,7 +72,7 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
       <SectionHeading>Key Production &amp; Featured Projects</SectionHeading>
 
       <p className="text-center text-sm sm:text-base text-gray-600 dark:text-gray-300 max-w-2xl mx-auto -mt-4 mb-7 px-2">
-        Production systems, enterprise client solutions, and full-stack web applications shipped across Nuxt, Vue, React, Next.js, Laravel, Supabase, and Firebase.
+        Production systems, enterprise portals, and interactive React case studies shipped across React, Next.js, TypeScript, Nuxt, Vue, AWS, Supabase, and Firebase.
       </p>
 
       {/* Category Filter Bar */}
@@ -302,15 +303,26 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
               {/* Pinned Footer */}
               <div className="shrink-0 px-5 sm:px-7 py-3.5 sm:py-4 border-t border-black/10 dark:border-white/10 bg-gray-50/90 dark:bg-gray-900/95 backdrop-blur flex items-center justify-between gap-3">
                 {activeProject.linkUrl ? (
-                  <a
-                    href={activeProject.linkUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-full bg-gray-900 text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200 px-5 py-2.5 text-xs sm:text-sm font-semibold transition active:scale-95"
-                  >
-                    {activeProject.ctaLabel || 'Visit Project'}
-                    <BsArrowUpRight />
-                  </a>
+                  activeProject.linkUrl.startsWith('/') ? (
+                    <Link
+                      href={activeProject.linkUrl}
+                      onClick={() => setActiveProject(null)}
+                      className="inline-flex items-center gap-2 rounded-full bg-gray-900 text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200 px-5 py-2.5 text-xs sm:text-sm font-semibold transition active:scale-95"
+                    >
+                      {activeProject.ctaLabel || 'Visit Project'}
+                      <BsArrowUpRight />
+                    </Link>
+                  ) : (
+                    <a
+                      href={activeProject.linkUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full bg-gray-900 text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200 px-5 py-2.5 text-xs sm:text-sm font-semibold transition active:scale-95"
+                    >
+                      {activeProject.ctaLabel || 'Visit Project'}
+                      <BsArrowUpRight />
+                    </a>
+                  )
                 ) : (
                   <span className="inline-flex items-center gap-2 rounded-full bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 px-4 py-2 text-xs font-medium">
                     <BsLockFill />

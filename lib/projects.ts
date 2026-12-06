@@ -25,42 +25,60 @@ type StoredProject = Omit<ProjectItem, 'imageUrl'>;
 
 export const CV_FEATURED_PROJECTS: Array<Omit<StoredProject, 'id' | 'sortOrder'>> = [
   {
-    title: 'Configurable Gamification & Event Platform',
-    category: 'Production',
-    role: 'Lead Frontend & Full-Stack Contributor',
-    clientLabel: '7+ Live Japan Campaigns · NDA',
+    title: 'Enterprise ESG & Sustainability Registry Console',
+    category: 'Case Study',
+    role: 'Frontend Architect & React Engineer',
+    clientLabel: 'Interactive React + RBAC Showcase',
     description:
-      'Dynamically configurable gacha/spin gamification platform powering 7+ live regional tourism, shopping-district, and corporate exhibition campaigns across Japan.',
-    metrics: ['7+ Live Campaigns', '1,400+ FE / 850+ BE Commits', '6 Locales · 100k+ CSV'],
+      'Self-initiated React 19 & TypeScript enterprise dashboard modeling ESG emissions tracking, 3-tier RBAC role permissions, TTL-cached queries with optimistic concurrency locks, 4-language localization, and formula-safe CSV export.',
+    metrics: ['React 19 + TypeScript', '3-Role RBAC Matrix', '4 Locales · Cache & Locks'],
     highlights: [
-      'Implemented interactive spin animations with double-trigger prevention, one-time attribution surveys, and Mapbox GL event maps.',
-      'Built real-time monitoring dashboards (Echo/Pusher), SSR Open Graph sharing, Service Worker media caching, and 6-locale i18n.',
-      'Delivered Laravel backend upgrades including signed streaming CSV exports (100k+ rows), dynamic level-cap migration, and Docker/FrankenPHP hardening.',
+      'Designed an intuitive, legacy-free enterprise table & chart workflow with instant role switching (Reporter, Auditor, Admin) enforcing view/approve/export permissions.',
+      'Implemented an in-memory stale-while-revalidate cache with TTL invalidation, optimistic status updates with double-submit concurrency locking, and error recovery.',
+      'Built 4-locale i18n formatting (EN, ID, JA, ZH) and CSV formula-injection sanitization for audit-ready reporting.',
     ],
-    tags: ['Nuxt 3/4', 'Vue 3', 'TypeScript', 'PrimeVue 4', 'Pinia', 'Tailwind CSS', 'Laravel', 'Mapbox GL', 'Service Workers', 'i18n'],
-    imageKey: 'gachaEndoji',
-    linkUrl: '',
-    ctaLabel: '7+ Live Campaigns · NDA',
+    tags: ['React 19', 'Next.js 16', 'TypeScript', 'Tailwind CSS', 'RBAC', 'Concurrency & Caching', 'i18n', 'SVG Charts'],
+    imageKey: 'none',
+    linkUrl: '/showcase/esg-analytics',
+    ctaLabel: 'Launch Live Demo',
     isFeatured: true,
     isVisible: true,
   },
   {
-    title: 'Multilingual E-Commerce & QR-Agent Platform',
+    title: 'Enterprise Certification, Online Exam & ID-OCR Portal',
     category: 'Production',
-    role: 'Primary Frontend Developer (570+ Commits)',
-    clientLabel: 'Japan B2B2C Client · NDA',
+    role: 'Frontend Engineer',
+    clientLabel: 'Financial / Insurance Association · NDA',
     description:
-      '5-language (EN, JA, ID, KO, ZH) e-commerce storefront and Chrome-tabbed admin console for QR-agent product ordering, inventory control, and subscription billing.',
-    metrics: ['570+ Commits', '5 Languages (EN/JA/ID/KO/ZH)', 'Stripe & Vitest E2E'],
+      'Large-scale certification, online examination, and membership portal featuring automated KTP/NIK OCR verification, real-time exam timers, and bulk reporting workflows.',
+    metrics: ['React + Redux + MUI', 'Socket.io Exam Sync', 'OCR & Bulk PDF/Excel'],
     highlights: [
-      'Integrated Stripe Elements checkout and subscription lifecycles (mid-cycle cancellation, tax calculation, shipping bundles).',
-      'Built real-time stock control, CSV bulk imports, activity audit logs, and database-driven JST holiday/delivery cutoff RPCs.',
-      'Authored automated Vitest unit and E2E test suites across critical checkout and agent management workflows.',
+      'Modernized complex enterprise certification workflows and implemented server-time online exam synchronization with live countdown timers via Socket.io.',
+      'Improved fuzzy OCR KTP/NIK validation (PaddleJS + Tesseract.js), bulk membership expiration workflows, and tab-synced Excel/PDF exports with i18next localization.',
     ],
-    tags: ['Nuxt 4', 'Vue 3', 'TypeScript', 'Shadcn-Vue', 'Tailwind CSS', 'Pinia', 'Stripe', 'Supabase', 'Firebase', 'Vitest'],
+    tags: ['React', 'Redux', 'Material-UI', 'PaddleJS OCR', 'Tesseract.js', 'Socket.io', 'Amazon Chime SDK', 'Chart.js', 'jsPDF', 'i18next'],
     imageKey: 'none',
     linkUrl: '',
     ctaLabel: 'Confidential / NDA',
+    isFeatured: true,
+    isVisible: true,
+  },
+  {
+    title: 'Investment Risk Analytics Dashboard',
+    category: 'Client',
+    role: 'Frontend Developer',
+    clientLabel: 'Financial Client',
+    description:
+      'Data-dense investment risk management dashboard with filterable enterprise tables, visual analytics charts, and instant client-side PDF report generation.',
+    metrics: ['Chart.js Analytics', 'Data-Dense Tables', 'jsPDF + html2canvas'],
+    highlights: [
+      'Built interactive financial risk charts and filterable multi-column data tables using Chart.js, PrimeVue, and date-fns.',
+      'Implemented one-click client-side PDF report generation with jsPDF and html2canvas for executive summaries.',
+    ],
+    tags: ['Nuxt.js', 'Vue 3', 'PrimeVue', 'Pinia', 'Tailwind CSS', 'Chart.js', 'jsPDF', 'html2canvas'],
+    imageKey: 'manrisk',
+    linkUrl: '',
+    ctaLabel: 'Client Project',
     isFeatured: true,
     isVisible: true,
   },
@@ -70,14 +88,89 @@ export const CV_FEATURED_PROJECTS: Array<Omit<StoredProject, 'id' | 'sortOrder'>
     role: 'Core Frontend & Firebase Engineer',
     clientLabel: 'Hospitality & Club Client · NDA',
     description:
-      'Real-time table session management and automated scoring engine for physical tabletop club venues with Web NFC player check-in and public leaderboards.',
-    metrics: ['Web NFC Check-In', '27-Permission RBAC', 'Firestore Offline PWA'],
+      'Real-time table session management and automated scoring engine for physical club venues with Web NFC player check-in, public leaderboards, and strict multi-layer RBAC.',
+    metrics: ['27-Permission RBAC', 'Firestore Offline PWA', 'Web NFC + Vitest'],
     highlights: [
-      'Built NFC card check-in, automatic dealer/wind rotation, live club standings, and a Smart Auto-Grouping Hand Parser.',
-      'Engineered a 27-permission RBAC system enforced across UI, Firestore Security Rules, and Cloud Functions v2.',
-      'Configured real-time Firestore onSnapshot listeners with IndexedDB multi-tab offline caching and PWA support.',
+      'Engineered a 27-permission RBAC system enforced consistently across UI guards, Firestore Security Rules, and Cloud Functions v2.',
+      'Configured real-time Firestore onSnapshot listeners with IndexedDB multi-tab offline caching, PWA support, Web NFC check-in, and Vitest test coverage.',
     ],
     tags: ['Nuxt 4', 'Vue 3.5', 'Nuxt UI 4', 'Tailwind CSS 4', 'Pinia 3', 'Firebase', 'Cloud Functions v2', 'Web NFC', 'PWA', 'Vitest'],
+    imageKey: 'none',
+    linkUrl: '',
+    ctaLabel: 'Confidential / NDA',
+    isFeatured: true,
+    isVisible: true,
+  },
+  {
+    title: 'Multilingual E-Commerce & QR-Agent Platform',
+    category: 'Production',
+    role: 'Primary Frontend Developer (570+ Commits)',
+    clientLabel: 'Japan B2B2C Client · NDA',
+    description:
+      '5-language (EN, JA, ID, KO, ZH) e-commerce storefront and Chrome-tabbed admin console for QR-agent product ordering, inventory control, audit logs, and subscription billing.',
+    metrics: ['570+ Commits', '5 Languages (EN/JA/ID/KO/ZH)', 'Stripe & Vitest E2E'],
+    highlights: [
+      'Integrated Stripe Elements checkout and subscription lifecycles (mid-cycle cancellation, tax calculation, shipping bundles) with database-driven JST delivery cutoff RPCs.',
+      'Built real-time stock control, CSV bulk imports, activity audit logs, and automated Vitest unit + E2E test suites across critical checkout workflows.',
+    ],
+    tags: ['Nuxt 4', 'Vue 3', 'TypeScript', 'Shadcn-Vue', 'Tailwind CSS', 'Pinia', 'Stripe', 'Supabase', 'Firebase', 'Vitest'],
+    imageKey: 'none',
+    linkUrl: '',
+    ctaLabel: 'Confidential / NDA',
+    isFeatured: true,
+    isVisible: true,
+  },
+  {
+    title: 'Configurable Gamification & AWS-Hardened Platform',
+    category: 'Production',
+    role: 'Lead Frontend & Full-Stack Contributor',
+    clientLabel: '7+ Live Japan Campaigns · NDA',
+    description:
+      'Dynamically configurable gamification platform powering 7+ live Japanese campaigns, engineered with 6-locale i18n, anti-double-trigger locks, 100k+ streaming CSV exports, and AWS security hardening.',
+    metrics: ['7+ Live Campaigns', 'AWS Security Hardened', '6 Locales · 100k+ CSV'],
+    highlights: [
+      'Implemented double-trigger concurrency locks, Mapbox GL event maps, real-time monitoring (Echo/Pusher), Service Worker media caching, and 6-locale i18n.',
+      'Led AWS security forensics & zero-data-loss CVE patching across 9 Docker/FrankenPHP services (EC2/EBS snapshot diff, IAM/SES/CloudWatch/CloudTrail audits, VPC SG lockdown, signed streaming CSV exports).',
+    ],
+    tags: ['Nuxt 3/4', 'Vue 3', 'TypeScript', 'Tailwind CSS', 'Laravel', 'AWS (EC2/IAM/SES)', 'Docker', 'Service Workers', 'i18n'],
+    imageKey: 'gachaEndoji',
+    linkUrl: '',
+    ctaLabel: '7+ Live Campaigns · NDA',
+    isFeatured: true,
+    isVisible: true,
+  },
+  {
+    title: 'Open-Air Lifestyle Mall Directory & Interactive Map',
+    category: 'Production',
+    role: 'Frontend Developer',
+    clientLabel: 'Commercial Retail Client · NDA',
+    description:
+      'Next.js & Strapi-powered lifestyle destination portal featuring an interactive Mapplic floorplan explorer, searchable tenant directory, events & promotions hub, facilities guide, and loyalty program integration.',
+    metrics: ['Next.js + Strapi CMS', 'Mapplic Floorplan', 'Shadcn UI + Tailwind'],
+    highlights: [
+      'Integrated Mapplic interactive spatial mapping (/map) with clickable zone and tenant pins dynamically powered by Strapi headless CMS.',
+      'Built categorized Tenant Directory, What’s On events/promotions, Facilities, Getting Here, FAQ, and Loyalty integration pages using Shadcn UI and Tailwind CSS.',
+    ],
+    tags: ['Next.js', 'React', 'TypeScript', 'Mapplic', 'Shadcn UI', 'Tailwind CSS', 'Strapi'],
+    imageKey: 'none',
+    linkUrl: '',
+    ctaLabel: 'Confidential / NDA',
+    isFeatured: true,
+    isVisible: true,
+  },
+  {
+    title: 'Multi-Zone Retail Complex Map & Tenant Platform',
+    category: 'Production',
+    role: 'Frontend Developer',
+    clientLabel: 'Commercial Retail Client · NDA',
+    description:
+      'High-traffic retail & dining complex web platform built with Next.js, Mapplic, Shadcn UI, Tailwind CSS, and Strapi CMS—featuring category-linked interactive maps, multi-category tenant filtering, and event campaigns.',
+    metrics: ['Category-Synced Mapplic', '7+ Tenant Categories', 'Next.js + Strapi CMS'],
+    highlights: [
+      'Implemented URL-synced category Mapplic navigation (/map?category=...) covering 7+ F&B, retail, automotive, home-living, education, and entertainment zones.',
+      'Delivered Strapi-backed Tenant Directory with category filtering, campaign pages, facility guides, and responsive Shadcn UI components.',
+    ],
+    tags: ['Next.js', 'React', 'TypeScript', 'Mapplic', 'Shadcn UI', 'Tailwind CSS', 'Strapi'],
     imageKey: 'none',
     linkUrl: '',
     ctaLabel: 'Confidential / NDA',
@@ -90,36 +183,17 @@ export const CV_FEATURED_PROJECTS: Array<Omit<StoredProject, 'id' | 'sortOrder'>
     role: 'Frontend & Full-Stack Contributor',
     clientLabel: 'Japan–Indonesia Talent Platform · NDA',
     description:
-      'Cross-border recruitment ecosystem connecting Candidate Portal, Corporate Employer Portal, Admin Panel, and Deno/Hono API.',
+      'Cross-border recruitment ecosystem connecting Candidate Portal, Corporate Employer Portal, Admin Panel, and Deno/Hono API across 5 language locales.',
     metrics: ['4 Integrated Portals', '5 Language Locales', 'Deno + Hono · Supabase'],
     highlights: [
-      'Delivered job listing & candidate portfolio pages, dynamic hero banners, and responsive UI slicing across 5 language locales.',
-      'Integrated Supabase (PostgreSQL, Edge Functions), Google Maps location pickers, and Highcharts analytics.',
+      'Delivered job listing & candidate portfolio pages, dynamic hero banners, and Figma-to-code responsive UI slicing across 5 language locales.',
+      'Integrated Supabase (PostgreSQL, Edge Functions, RLS), Google Maps location pickers, and Highcharts analytics.',
     ],
     tags: ['Nuxt 3/4', 'Vue 3', 'PrimeVue', 'Tailwind CSS', 'Pinia', 'Deno', 'Hono', 'Supabase', 'Google Maps', 'Highcharts'],
     imageKey: 'none',
     linkUrl: '',
     ctaLabel: 'Confidential / NDA',
-    isFeatured: true,
-    isVisible: true,
-  },
-  {
-    title: 'Enterprise Certification, Exam & ID-OCR Portal',
-    category: 'Production',
-    role: 'Frontend Engineer',
-    clientLabel: 'Financial / Insurance Association · NDA',
-    description:
-      'Large-scale certification, online examination, and membership portal featuring automated KTP/NIK OCR verification and real-time exam timers.',
-    metrics: ['PaddleJS + Tesseract OCR', 'Socket.io Exam Sync', 'Bulk PDF/Excel Export'],
-    highlights: [
-      'Implemented server-time online exam synchronization and live countdown timers via Socket.io.',
-      'Improved fuzzy OCR KTP/NIK validation, bulk membership card expiration workflows, and tab-synced Excel/PDF exports.',
-    ],
-    tags: ['React', 'Redux', 'Material-UI', 'PaddleJS OCR', 'Tesseract.js', 'Socket.io', 'Amazon Chime SDK', 'Chart.js', 'jsPDF'],
-    imageKey: 'none',
-    linkUrl: '',
-    ctaLabel: 'Confidential / NDA',
-    isFeatured: true,
+    isFeatured: false,
     isVisible: true,
   },
   {
@@ -136,25 +210,6 @@ export const CV_FEATURED_PROJECTS: Array<Omit<StoredProject, 'id' | 'sortOrder'>
     ],
     tags: ['Next.js', 'React', 'Tailwind CSS', 'Zustand', 'Zod', 'Framer Motion', 'GSAP', '@zxing/browser'],
     imageKey: 'jprefund',
-    linkUrl: '',
-    ctaLabel: 'Client Project',
-    isFeatured: false,
-    isVisible: true,
-  },
-  {
-    title: 'Investment Risk Analytics Dashboard',
-    category: 'Client',
-    role: 'Frontend Developer',
-    clientLabel: 'Financial Client',
-    description:
-      'Data-dense investment risk management dashboard with interactive tables, visual analytics charts, and instant PDF report generation.',
-    metrics: ['Chart.js Analytics', 'PrimeVue Data Tables', 'jsPDF + html2canvas'],
-    highlights: [
-      'Built interactive financial charts and filterable tables using Chart.js, PrimeVue, and date-fns.',
-      'Implemented client-side PDF report exports using jsPDF and html2canvas.',
-    ],
-    tags: ['Nuxt.js', 'Vue 3', 'PrimeVue', 'Pinia', 'Tailwind CSS', 'Chart.js', 'jsPDF', 'html2canvas'],
-    imageKey: 'manrisk',
     linkUrl: '',
     ctaLabel: 'Client Project',
     isFeatured: false,
@@ -185,17 +240,17 @@ export const CV_FEATURED_PROJECTS: Array<Omit<StoredProject, 'id' | 'sortOrder'>
     role: 'Full-Stack Developer',
     clientLabel: 'Personal Full-Stack Project',
     description:
-      'Interactive Three.js developer portfolio backed by a custom PostgreSQL Admin CMS (Home, Menu, About, Projects, Skills, Experiences).',
-    metrics: ['Three.js / R3F 3D', 'Next.js 16 + React 19', 'PostgreSQL Custom CMS'],
+      'Interactive developer portfolio backed by a custom PostgreSQL Admin CMS (Home, Menu, About, Projects, Skills, Experiences) with httpOnly HMAC-SHA256 session authentication.',
+    metrics: ['Next.js 16 + React 19', 'PostgreSQL Custom CMS', 'HMAC Session Security'],
     highlights: [
-      'Built dynamic Admin Panel with live preview, drag-and-drop reordering, and PostgreSQL binary media fallback storage.',
-      'Integrated Three.js / React Three Fiber visuals, Framer Motion animations, and Resend email delivery.',
+      'Built dynamic Admin Panel with live preview, drag-and-drop reordering, input sanitization, timing-safe auth, and PostgreSQL binary media fallback storage.',
+      'Optimized Canvas/Framer Motion rendering with prefers-reduced-motion support and Resend email delivery.',
     ],
-    tags: ['Next.js 16', 'React 19', 'TypeScript', 'Three.js', 'Tailwind CSS', 'PostgreSQL', 'Framer Motion', 'Resend'],
+    tags: ['Next.js 16', 'React 19', 'TypeScript', 'Tailwind CSS', 'PostgreSQL', 'Framer Motion', 'Resend'],
     imageKey: 'none',
     linkUrl: 'https://mypkunc.vercel.app',
     ctaLabel: 'Visit Live Site',
-    isFeatured: true,
+    isFeatured: false,
     isVisible: true,
   },
 ];
@@ -656,31 +711,61 @@ export async function seedCvProjects(): Promise<{ added: number; updated: number
   }>('SELECT id, title, metrics, image_key FROM projects');
   const existingByTitle = new Map(existingRows.map((r) => [r.title.trim().toLowerCase(), r]));
 
-  const toInsert = CV_FEATURED_PROJECTS.filter((p) => !existingByTitle.has(p.title.trim().toLowerCase()));
+  const findExistingProject = (title: string) => {
+    const titleKey = title.trim().toLowerCase();
+    return (
+      existingByTitle.get(titleKey) ??
+      (titleKey === 'configurable gamification & aws-hardened platform'
+        ? existingByTitle.get('configurable gamification & event platform')
+        : undefined)
+    );
+  };
+
+  const toInsert = CV_FEATURED_PROJECTS.filter((p) => !findExistingProject(p.title));
   let updated = 0;
 
   await pool.query('BEGIN');
   try {
-    // Enrich already-imported CV projects with KPI metrics (and gamification cover preview if still 'none')
+    // Enrich already-imported CV projects with latest descriptions, highlights, metrics, tags, and links
     for (const cv of CV_FEATURED_PROJECTS) {
-      const existing = existingByTitle.get(cv.title.trim().toLowerCase());
+      const titleKey = cv.title.trim().toLowerCase();
+      const existing = findExistingProject(cv.title);
       if (!existing) continue;
-      const hasMetrics = Array.isArray(existing.metrics) && existing.metrics.length > 0;
-      const shouldUpgradeImage = existing.image_key === 'none' && cv.imageKey !== 'none';
-      if (!hasMetrics || shouldUpgradeImage) {
-        await pool.query(
-          `
-            UPDATE projects
-            SET
-              metrics = CASE WHEN jsonb_array_length(metrics) = 0 THEN $2 ELSE metrics END,
-              image_key = CASE WHEN image_key = 'none' THEN $3 ELSE image_key END,
-              updated_at = NOW()
-            WHERE id = $1
-          `,
-          [existing.id, JSON.stringify(cv.metrics), cv.imageKey]
-        );
-        updated++;
-      }
+      await pool.query(
+        `
+          UPDATE projects
+          SET
+            title = $2,
+            category = $3,
+            role = $4,
+            client_label = $5,
+            description = $6,
+            metrics = $7,
+            highlights = $8,
+            tags = $9,
+            link_url = CASE WHEN $10 <> '' THEN $10 ELSE link_url END,
+            cta_label = CASE WHEN $11 <> '' THEN $11 ELSE cta_label END,
+            image_key = CASE WHEN image_key = 'none' AND $12 <> 'none' THEN $12 ELSE image_key END,
+            updated_at = NOW()
+          WHERE id = $1
+        `,
+        [
+          existing.id,
+          cv.title,
+          cv.category,
+          cv.role,
+          cv.clientLabel,
+          cv.description,
+          JSON.stringify(cv.metrics),
+          JSON.stringify(cv.highlights),
+          JSON.stringify(cv.tags),
+          cv.linkUrl,
+          cv.ctaLabel,
+          cv.imageKey,
+        ]
+      );
+      existingByTitle.set(titleKey, existing);
+      updated++;
     }
 
     if (toInsert.length > 0) {

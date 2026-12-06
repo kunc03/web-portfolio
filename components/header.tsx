@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import clsx from 'clsx';
 import { HiMenuAlt3, HiX } from 'react-icons/hi';
 import { useActiveSectionContext } from '@/context/active-section';
@@ -25,6 +26,7 @@ const DEFAULT_MENU_LINKS: MenuLink[] = [
 ];
 
 export default function Header() {
+  const pathname = usePathname();
   const { activeSection, setActiveSection, setTimeOfLastClick } = useActiveSectionContext();
   const [menuLinks, setMenuLinks] = useState<MenuLink[]>(DEFAULT_MENU_LINKS);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -87,6 +89,13 @@ export default function Header() {
 
   const activeLabel = menuLinks.find((l) => l.href === activeSection)?.name ?? 'Home';
 
+  function resolveMenuHref(href: string) {
+    if (href.startsWith('#') && pathname !== '/') {
+      return `/${href}`;
+    }
+    return href;
+  }
+
   function handleNavClick(href: string) {
     setActiveSection(href);
     setTimeOfLastClick(Date.now());
@@ -104,10 +113,10 @@ export default function Header() {
           initial={{ y: -60, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ type: 'tween', ease: 'easeOut', duration: 0.35 }}
-          className="h-12 px-4 rounded-full border border-white/40 bg-white/85 shadow-lg shadow-black/[0.06] backdrop-blur-md dark:bg-gray-950/80 dark:border-white/10 flex items-center justify-between gap-3"
+          className="h-12 px-4 rounded-full border border-white/40 bg-white/90 shadow-lg shadow-black/[0.06] backdrop-blur-md dark:bg-gray-950/80 dark:border-white/10 flex items-center justify-between gap-3"
         >
           <Link
-            href="#home"
+            href={resolveMenuHref('#home')}
             onClick={() => handleNavClick('#home')}
             className="flex items-center gap-2 min-w-0"
           >
@@ -144,13 +153,13 @@ export default function Header() {
                   return (
                     <li key={link.id}>
                       <Link
-                        href={link.href}
+                        href={resolveMenuHref(link.href)}
                         onClick={() => handleNavClick(link.href)}
                         className={clsx(
-                          'flex items-center justify-center rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+                          'flex items-center justify-center rounded-xl px-3 py-2.5 text-sm font-medium transition select-none active:scale-[0.98]',
                           isActive
                             ? 'bg-gray-900 text-white dark:bg-white/15 dark:text-white'
-                            : 'text-gray-700 hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/10'
+                            : 'text-gray-700 active:bg-black/10 dark:text-gray-300 dark:active:bg-white/15 sm:hover:bg-black/5 dark:sm:hover:bg-white/10'
                         )}
                       >
                         {link.name}
@@ -199,7 +208,7 @@ export default function Header() {
                     'flex w-full items-center justify-center p-3 hover:text-gray-950 transition-colors duration-200 dark:text-gray-500 dark:hover:text-gray-300',
                     { 'text-gray-950 dark:text-gray-200': activeSection === link.href }
                   )}
-                  href={link.href}
+                  href={resolveMenuHref(link.href)}
                   onClick={() => handleNavClick(link.href)}
                 >
                   {link.name}
