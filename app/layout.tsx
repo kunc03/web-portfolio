@@ -1,39 +1,77 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
 import { Toaster } from 'react-hot-toast';
+import { SEO_CONFIG, getSiteUrl } from '@/lib/seo';
 
 const inter = Inter({ subsets: ['latin'] });
 
-export const metadata: Metadata = {
-  metadataBase: new URL('https://mypkunc.vercel.app'),
-  title: {
-    default: 'Bagus Kuncoro Aziz | Frontend Software Engineer (React, Next.js, TypeScript, Vue/Nuxt)',
-    template: '%s | Bagus Kuncoro Aziz',
-  },
-  description:
-    'Frontend & Full-Stack Software Engineer with 2.5+ years of production experience building enterprise portals, RBAC security architectures, localized multilingual web apps, and AWS-hardened systems.',
-  keywords: [
-    'Bagus Kuncoro Aziz',
-    'Frontend Software Engineer',
-    'React',
-    'Next.js',
-    'TypeScript',
-    'Vue.js',
-    'Nuxt.js',
-    'Enterprise UI',
-    'RBAC',
-    'Web Security',
-    'AWS',
-    'Localization i18n',
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f8fafc' },
+    { media: '(prefers-color-scheme: dark)', color: '#070b14' },
   ],
+};
+
+export const metadata: Metadata = {
+  metadataBase: new URL(getSiteUrl()),
+  title: {
+    default: SEO_CONFIG.siteTitleDefault,
+    template: SEO_CONFIG.siteTitleTemplate,
+  },
+  description: SEO_CONFIG.description,
+  applicationName: SEO_CONFIG.siteName,
+  authors: [{ name: SEO_CONFIG.personName, url: 'https://github.com/kunc03' }],
+  creator: SEO_CONFIG.personName,
+  publisher: SEO_CONFIG.personName,
+  category: 'technology',
+  keywords: [...SEO_CONFIG.keywords],
+  formatDetection: {
+    email: false,
+    address: false,
+    telephone: false,
+  },
   openGraph: {
-    title: 'Bagus Kuncoro Aziz | Frontend Software Engineer',
-    description:
-      'Production-focused Frontend Engineer specializing in React, Next.js, TypeScript, Vue/Nuxt, Enterprise UI, RBAC security, and AWS cloud hardening.',
-    url: 'https://mypkunc.vercel.app',
-    siteName: 'Bagus Kuncoro Aziz Portfolio',
     type: 'website',
+    locale: 'en_US',
+    alternateLocale: ['id_ID'],
+    url: '/',
+    siteName: SEO_CONFIG.siteName,
+    title: SEO_CONFIG.ogTitle,
+    description: SEO_CONFIG.description,
+    images: [
+      {
+        url: SEO_CONFIG.ogImagePath,
+        width: SEO_CONFIG.ogImageWidth,
+        height: SEO_CONFIG.ogImageHeight,
+        type: 'image/png',
+        alt: SEO_CONFIG.ogImageAlt,
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: SEO_CONFIG.ogTitle,
+    description: SEO_CONFIG.description,
+    images: [
+      {
+        url: SEO_CONFIG.ogImagePath,
+        alt: SEO_CONFIG.ogImageAlt,
+      },
+    ],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
   },
 };
 
