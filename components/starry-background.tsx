@@ -29,6 +29,10 @@ interface Cloud {
   height: number;
   speedX: number;
   opacity: number;
+  minOffsetX: number;
+  maxOffsetX: number;
+  minOffsetY: number;
+  maxOffsetY: number;
   puffs: { offsetX: number; offsetY: number; rx: number; ry: number }[];
 }
 
@@ -45,11 +49,24 @@ interface ShootingStar {
 const DualSkyBackground: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDark, setIsDark] = useState(true);
+  const isDarkRef = useRef(true);
   const [birds, setBirds] = useState<BirdData[]>([]);
+  const birdsCountRef = useRef(0);
+  const redrawRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    birdsCountRef.current = birds.length;
+  }, [birds.length]);
+
+  useEffect(() => {
+    redrawRef.current?.();
+  }, [isDark]);
 
   useEffect(() => {
     const checkTheme = () => {
-      setIsDark(document.documentElement.classList.contains('dark'));
+      const dark = document.documentElement.classList.contains('dark');
+      isDarkRef.current = dark;
+      setIsDark(dark);
     };
 
     checkTheme();
@@ -73,9 +90,15 @@ const DualSkyBackground: React.FC = () => {
     let animationFrameId = 0;
     let scrollY = window.scrollY;
     let isTabVisible = !document.hidden;
+    let initialized = false;
+    let prevWidth = 0;
+    let prevHeight = 0;
+    let lastTimestamp: number | null = null;
 
-    let nightFactor = isDark ? 1 : 0;
-    let dayFactor = isDark ? 0 : 1;
+    const initialDark = document.documentElement.classList.contains('dark');
+    isDarkRef.current = initialDark;
+    let nightFactor = initialDark ? 1 : 0;
+    let dayFactor = initialDark ? 0 : 1;
 
     const spawnShootingStar = () => {
       const startX = Math.random() * canvas.width * 1.5;
@@ -93,7 +116,7 @@ const DualSkyBackground: React.FC = () => {
     };
 
     const spawnBird = () => {
-      if (birds.length >= 3) return;
+      if (birdsCountRef.current >= 3) return;
       const goesRight = Math.random() > 0.5;
       const size = Math.random() * 28 + 25;
       const newBird: BirdData = {
@@ -133,13 +156,22 @@ const DualSkyBackground: React.FC = () => {
         const h = Math.random() * 90 + 45;
         const puffs = [];
         const puffCount = 9;
+        let minOffsetX = Infinity;
+        let maxOffsetX = -Infinity;
+        let minOffsetY = Infinity;
+        let maxOffsetY = -Infinity;
+
         for (let j = 0; j < puffCount; j++) {
-          puffs.push({
-            offsetX: j * (w / puffCount) + (Math.random() * 16 - 8),
-            offsetY: Math.random() * (h * 0.4) - h * 0.2,
-            rx: (Math.random() * 0.3 + 0.45) * (w / 3),
-            ry: (Math.random() * 0.2 + 0.3) * h,
-          });
+          const offsetX = j * (w / puffCount) + (Math.random() * 16 - 8);
+          const offsetY = Math.random() * (h * 0.4) - h * 0.2;
+          const rx = (Math.random() * 0.3 + 0.45) * (w / 3);
+          const ry = (Math.random() * 0.2 + 0.3) * h;
+
+          puffs.push({ offsetX, offsetY, rx, ry });
+          minOffsetX = Math.min(minOffsetX, offsetX - rx * 1.15);
+          maxOffsetX = Math.max(maxOffsetX, offsetX + rx * 1.15);
+          minOffsetY = Math.min(minOffsetY, offsetY - ry * 1.15);
+          maxOffsetY = Math.max(maxOffsetY, offsetY + ry * 1.15);
         }
 
         clouds.push({
@@ -149,6 +181,10 @@ const DualSkyBackground: React.FC = () => {
           height: h,
           speedX: Math.random() * 0.14 + 0.05,
           opacity: Math.random() * 0.35 + 0.2,
+          minOffsetX,
+          maxOffsetX,
+          minOffsetY,
+          maxOffsetY,
           puffs,
         });
       }
@@ -159,8 +195,10 @@ const DualSkyBackground: React.FC = () => {
       if (cloudOpacity < 0.01) return;
 
       const parallaxOffset = scrollOffset * (cloud.width * 0.001);
-      let drawY = (cloud.y - parallaxOffset) % canvas.height;
-      if (drawY < 0) drawY += canvas.height;
+      const spanY = canvas.height + cloud.maxOffsetY - cloud.minOffsetY;
+      let drawY = (cloud.y - parallaxOffset + cloud.maxOffsetY) % spanY;
+      if (drawY < 0) drawY += spanY;
+      drawY -= cloud.maxOffsetY;
 
       // Soft outer halo + bright inner cloud core without expensive shadowBlur
       ctx.beginPath();
@@ -180,17 +218,24 @@ const DualSkyBackground: React.FC = () => {
       ctx.fill();
     };
 
-    const renderFrame = (timestamp: number) => {
+    const renderFrame = (timestamp: number, advance = true) => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      const targetNight = isDark ? 1 : 0;
-      const targetDay = isDark ? 0 : 1;
+      let dt = 0;
+      if (advance && !prefersReducedMotion) {
+        dt = lastTimestamp === null ? 1 : Math.min(Math.max((timestamp - lastTimestamp) / (1000 / 60), 0), 3);
+        lastTimestamp = timestamp;
+      }
+
+      const targetNight = isDarkRef.current ? 1 : 0;
+      const targetDay = isDarkRef.current ? 0 : 1;
       if (prefersReducedMotion) {
         nightFactor = targetNight;
         dayFactor = targetDay;
-      } else {
-        nightFactor += (targetNight - nightFactor) * 0.08;
-        dayFactor += (targetDay - dayFactor) * 0.08;
+      } else if (dt > 0) {
+        const themeStep = Math.min(1, 0.08 * dt);
+        nightFactor += (targetNight - nightFactor) * themeStep;
+        dayFactor += (targetDay - dayFactor) * themeStep;
       }
 
       if (nightFactor > 0.01) {
@@ -230,9 +275,9 @@ const DualSkyBackground: React.FC = () => {
           ctx.fillStyle = `hsla(${currentHue}, 80%, 90%, ${currentOpacity})`;
           ctx.fill();
 
-          if (!prefersReducedMotion) {
-            star.x += star.speedX;
-            star.y += star.speedY;
+          if (!prefersReducedMotion && dt > 0) {
+            star.x += star.speedX * dt;
+            star.y += star.speedY * dt;
             if (star.x < 0) star.x = canvas.width;
             if (star.x > canvas.width) star.x = 0;
             if (star.y < 0) star.y = canvas.height;
@@ -240,8 +285,8 @@ const DualSkyBackground: React.FC = () => {
           }
         }
 
-        if (!prefersReducedMotion && nightFactor > 0.8) {
-          if (Math.random() < 0.004) spawnShootingStar();
+        if (!prefersReducedMotion && dt > 0 && nightFactor > 0.8) {
+          if (Math.random() < 0.004 * dt) spawnShootingStar();
           for (let index = shootingStars.length - 1; index >= 0; index--) {
             const ss = shootingStars[index]!;
             const endX = ss.x - Math.cos(ss.angle) * ss.trailLength;
@@ -259,9 +304,9 @@ const DualSkyBackground: React.FC = () => {
             ctx.lineTo(endX, endY);
             ctx.stroke();
 
-            ss.x += Math.cos(ss.angle) * ss.speed;
-            ss.y += Math.sin(ss.angle) * ss.speed;
-            ss.opacity -= 0.015;
+            ss.x += Math.cos(ss.angle) * ss.speed * dt;
+            ss.y += Math.sin(ss.angle) * ss.speed * dt;
+            ss.opacity -= 0.015 * dt;
 
             if (ss.opacity <= 0 || ss.x < -200 || ss.y > canvas.height + 200) {
               shootingStars.splice(index, 1);
@@ -273,28 +318,46 @@ const DualSkyBackground: React.FC = () => {
       if (dayFactor > 0.01) {
         for (const cloud of clouds) {
           drawCloud(cloud, scrollY);
-          if (!prefersReducedMotion) {
-            cloud.x += cloud.speedX;
-            if (cloud.x > canvas.width + cloud.width) cloud.x = -cloud.width;
+          if (!prefersReducedMotion && dt > 0) {
+            cloud.x += cloud.speedX * dt;
+            if (cloud.x + cloud.minOffsetX > canvas.width) {
+              cloud.x = -cloud.maxOffsetX - 10;
+            }
           }
         }
 
-        if (!prefersReducedMotion && dayFactor > 0.5 && Math.random() < 0.0025) {
+        if (advance && !prefersReducedMotion && dt > 0 && dayFactor > 0.5 && Math.random() < 0.0025 * dt) {
           spawnBird();
         }
       }
     };
 
     const resizeCanvas = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      initElements();
-      renderFrame(performance.now());
+      const nextWidth = window.innerWidth;
+      const nextHeight = window.innerHeight;
+      canvas.width = nextWidth;
+      canvas.height = nextHeight;
+
+      if (!initialized) {
+        initElements();
+        initialized = true;
+      } else if (prevWidth > 0 && prevHeight > 0) {
+        const scaleX = nextWidth / prevWidth;
+        const scaleY = nextHeight / prevHeight;
+        for (const star of stars) {
+          star.x *= scaleX;
+          star.y *= scaleY;
+        }
+      }
+
+      prevWidth = nextWidth;
+      prevHeight = nextHeight;
+      renderFrame(performance.now(), false);
     };
 
     const tick = (timestamp: number) => {
       if (isTabVisible) {
-        renderFrame(timestamp);
+        renderFrame(timestamp, true);
       }
       if (!prefersReducedMotion) {
         animationFrameId = requestAnimationFrame(tick);
@@ -303,6 +366,9 @@ const DualSkyBackground: React.FC = () => {
 
     const handleVisibilityChange = () => {
       isTabVisible = !document.hidden;
+      if (isTabVisible) {
+        lastTimestamp = null;
+      }
     };
 
     resizeCanvas();
@@ -312,15 +378,18 @@ const DualSkyBackground: React.FC = () => {
 
     if (!prefersReducedMotion) {
       animationFrameId = requestAnimationFrame(tick);
+    } else {
+      redrawRef.current = () => renderFrame(performance.now(), false);
     }
 
     return () => {
+      redrawRef.current = null;
       window.removeEventListener('resize', resizeCanvas);
       window.removeEventListener('scroll', handleScroll);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (animationFrameId) cancelAnimationFrame(animationFrameId);
     };
-  }, [isDark, birds.length]);
+  }, []);
 
   return (
     <>
