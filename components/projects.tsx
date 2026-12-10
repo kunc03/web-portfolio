@@ -72,7 +72,7 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
       <SectionHeading>Key Production &amp; Featured Projects</SectionHeading>
 
       <p className="text-center text-sm sm:text-base text-gray-600 dark:text-gray-300 max-w-2xl mx-auto -mt-4 mb-7 px-2">
-        Production systems, enterprise portals, and client web applications shipped across React, Next.js, TypeScript, Nuxt, Vue, Strapi, AWS, Supabase, and Firebase.
+        Production systems, enterprise portals, and client web applications shipped across React, Next.js, TypeScript, Nuxt, Vue, Angular (v15–20), Laravel, PostgreSQL, Strapi, AWS, Supabase, and Firebase.
       </p>
 
       {/* Category Filter Bar */}
