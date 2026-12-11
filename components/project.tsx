@@ -115,6 +115,24 @@ function ArchitecturePreview({ title, category }: { title: string; category: str
     );
   }
 
+  if (key.includes('pension') || key.includes('financial claims')) {
+    return (
+      <div className="mt-2 rounded-xl border border-rose-500/20 bg-white/90 dark:bg-gray-950/75 p-2.5 shadow-sm text-[10px]">
+        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 font-semibold mb-1">
+          <span>Angular 15–20 · RxJS 7</span>
+          <span className="rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5">AES/RSA + CSP</span>
+        </div>
+        <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
+          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">4 Portals</span>
+          <span>→</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">JWT Guards</span>
+          <span>→</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Excel/PDF</span>
+        </div>
+      </div>
+    );
+  }
+
   if (key.includes('recruitment') || key.includes('portal')) {
     return (
       <div className="mt-2 rounded-xl border border-sky-500/20 bg-white/90 dark:bg-gray-950/75 p-2.5 shadow-sm text-[10px]">
@@ -151,7 +169,7 @@ function ProjectVisualIcon({ title, category }: { title: string; category: strin
   if (haystack.includes('recruitment') || haystack.includes('portal') || haystack.includes('global')) {
     return <FiGlobe className={cls} aria-hidden="true" />;
   }
-  if (haystack.includes('ocr') || haystack.includes('certification') || haystack.includes('exam')) {
+  if (haystack.includes('ocr') || haystack.includes('certification') || haystack.includes('exam') || haystack.includes('pension') || haystack.includes('financial claims')) {
     return <FiShield className={cls} aria-hidden="true" />;
   }
   if (haystack.includes('3d') || haystack.includes('portfolio')) {
