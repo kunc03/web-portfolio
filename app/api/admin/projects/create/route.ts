@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
       tags: formData.get('tags'),
       imageKey,
       linkUrl: formData.get('linkUrl'),
+      repoUrl: formData.get('repoUrl'),
       ctaLabel: formData.get('ctaLabel'),
       isFeatured: formData.get('isFeatured') === 'on',
       isVisible: formData.get('isVisible') === 'on',

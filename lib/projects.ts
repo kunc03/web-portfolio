@@ -15,6 +15,7 @@ export type ProjectItem = {
   imageKey: string;
   imageUrl: StaticImageData | null;
   linkUrl: string;
+  repoUrl: string;
   ctaLabel: string;
   isFeatured: boolean;
   sortOrder: number;
@@ -50,8 +51,9 @@ export const CV_FEATURED_PROJECTS: Array<Omit<StoredProject, 'id' | 'sortOrder'>
       'i18next',
     ],
     imageKey: 'none',
-    linkUrl: '',
-    ctaLabel: 'Confidential / NDA',
+    linkUrl: 'https://case-study-ocr-exam-proctoring.vercel.app',
+    repoUrl: 'https://github.com/kunc03/case-study-ocr-exam-proctoring',
+    ctaLabel: 'Live Demo',
     isFeatured: true,
     isVisible: true,
   },
@@ -85,6 +87,7 @@ export const CV_FEATURED_PROJECTS: Array<Omit<StoredProject, 'id' | 'sortOrder'>
     ],
     imageKey: 'none',
     linkUrl: '',
+    repoUrl: '',
     ctaLabel: 'Confidential / NDA',
     isFeatured: true,
     isVisible: true,
@@ -103,8 +106,9 @@ export const CV_FEATURED_PROJECTS: Array<Omit<StoredProject, 'id' | 'sortOrder'>
     ],
     tags: ['Nuxt.js', 'Vue 3', 'PrimeVue', 'Pinia', 'Tailwind CSS', 'Chart.js', 'jsPDF', 'html2canvas'],
     imageKey: 'manrisk',
-    linkUrl: '',
-    ctaLabel: 'Client Project',
+    linkUrl: 'https://case-study-tax-refund-analytics-sui.vercel.app',
+    repoUrl: 'https://github.com/kunc03/case-study-tax-refund-analytics-suite',
+    ctaLabel: 'Live Demo',
     isFeatured: true,
     isVisible: true,
   },
@@ -122,8 +126,9 @@ export const CV_FEATURED_PROJECTS: Array<Omit<StoredProject, 'id' | 'sortOrder'>
     ],
     tags: ['Nuxt 4', 'Vue 3.5', 'Nuxt UI 4', 'Tailwind CSS 4', 'Pinia 3', 'Firebase', 'Cloud Functions v2', 'Web NFC', 'PWA', 'Vitest'],
     imageKey: 'none',
-    linkUrl: '',
-    ctaLabel: 'Confidential / NDA',
+    linkUrl: 'https://case-study-web-nfc-venue-rbac.vercel.app',
+    repoUrl: 'https://github.com/kunc03/case-study-web-nfc-venue-rbac',
+    ctaLabel: 'Live Demo',
     isFeatured: true,
     isVisible: true,
   },
@@ -153,8 +158,9 @@ export const CV_FEATURED_PROJECTS: Array<Omit<StoredProject, 'id' | 'sortOrder'>
       'Vitest',
     ],
     imageKey: 'none',
-    linkUrl: '',
-    ctaLabel: 'Confidential / NDA',
+    linkUrl: 'https://case-study-multilingual-b2b2c-comme.vercel.app',
+    repoUrl: 'https://github.com/kunc03/case-study-multilingual-b2b2c-commerce',
+    ctaLabel: 'Live Demo',
     isFeatured: true,
     isVisible: true,
   },
@@ -186,8 +192,9 @@ export const CV_FEATURED_PROJECTS: Array<Omit<StoredProject, 'id' | 'sortOrder'>
       'i18n',
     ],
     imageKey: 'gachaEndoji',
-    linkUrl: '',
-    ctaLabel: '7+ Live Campaigns · NDA',
+    linkUrl: 'https://case-study-event-gamification-engin.vercel.app',
+    repoUrl: 'https://github.com/kunc03/case-study-event-gamification-engine',
+    ctaLabel: 'Live Demo',
     isFeatured: true,
     isVisible: true,
   },
@@ -206,6 +213,7 @@ export const CV_FEATURED_PROJECTS: Array<Omit<StoredProject, 'id' | 'sortOrder'>
     tags: ['Next.js', 'React', 'TypeScript', 'Mapplic', 'Shadcn UI', 'Tailwind CSS', 'Strapi'],
     imageKey: 'none',
     linkUrl: '',
+    repoUrl: '',
     ctaLabel: 'Confidential / NDA',
     isFeatured: true,
     isVisible: true,
@@ -225,6 +233,7 @@ export const CV_FEATURED_PROJECTS: Array<Omit<StoredProject, 'id' | 'sortOrder'>
     tags: ['Next.js', 'React', 'TypeScript', 'Mapplic', 'Shadcn UI', 'Tailwind CSS', 'Strapi'],
     imageKey: 'none',
     linkUrl: '',
+    repoUrl: '',
     ctaLabel: 'Confidential / NDA',
     isFeatured: true,
     isVisible: true,
@@ -243,8 +252,9 @@ export const CV_FEATURED_PROJECTS: Array<Omit<StoredProject, 'id' | 'sortOrder'>
     ],
     tags: ['Nuxt 3/4', 'Vue 3', 'PrimeVue', 'Tailwind CSS', 'Pinia', 'Deno', 'Hono', 'PostgreSQL', 'Supabase', 'Google Maps', 'Highcharts'],
     imageKey: 'none',
-    linkUrl: '',
-    ctaLabel: 'Confidential / NDA',
+    linkUrl: 'https://case-study-crossborder-recruitment.vercel.app',
+    repoUrl: 'https://github.com/kunc03/case-study-crossborder-recruitment-edge',
+    ctaLabel: 'Live Demo',
     isFeatured: false,
     isVisible: true,
   },
@@ -262,8 +272,9 @@ export const CV_FEATURED_PROJECTS: Array<Omit<StoredProject, 'id' | 'sortOrder'>
     ],
     tags: ['Next.js', 'React', 'Tailwind CSS', 'Zustand', 'Zod', 'Framer Motion', 'GSAP', '@zxing/browser'],
     imageKey: 'jprefund',
-    linkUrl: '',
-    ctaLabel: 'Client Project',
+    linkUrl: 'https://case-study-tax-refund-analytics-sui.vercel.app',
+    repoUrl: 'https://github.com/kunc03/case-study-tax-refund-analytics-suite',
+    ctaLabel: 'Live Demo',
     isFeatured: false,
     isVisible: true,
   },
@@ -282,6 +293,7 @@ export const CV_FEATURED_PROJECTS: Array<Omit<StoredProject, 'id' | 'sortOrder'>
     tags: ['Nuxt.js', 'Vue 3', 'PrimeVue', 'Pinia', 'Tailwind CSS', 'Service Workers'],
     imageKey: 'dclinic',
     linkUrl: '',
+    repoUrl: '',
     ctaLabel: 'Client Project',
     isFeatured: false,
     isVisible: true,
@@ -301,6 +313,7 @@ export const CV_FEATURED_PROJECTS: Array<Omit<StoredProject, 'id' | 'sortOrder'>
     tags: ['Next.js 16', 'React 19', 'TypeScript', 'Tailwind CSS', 'Three.js (R3F)', 'PostgreSQL', 'Framer Motion', 'Vercel Blob', 'Resend'],
     imageKey: 'none',
     linkUrl: 'https://mypkunc.vercel.app',
+    repoUrl: 'https://github.com/kunc03/web-portfolio',
     ctaLabel: 'Visit Live Site',
     isFeatured: false,
     isVisible: true,
@@ -328,6 +341,7 @@ async function ensureProjectsTable() {
       tags JSONB NOT NULL DEFAULT '[]'::jsonb,
       image_key TEXT NOT NULL DEFAULT 'none',
       link_url TEXT NOT NULL DEFAULT '',
+      repo_url TEXT NOT NULL DEFAULT '',
       cta_label TEXT NOT NULL DEFAULT '',
       is_featured BOOLEAN NOT NULL DEFAULT FALSE,
       sort_order INTEGER NOT NULL DEFAULT 0,
@@ -342,6 +356,7 @@ async function ensureProjectsTable() {
   await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS client_label TEXT NOT NULL DEFAULT '';`);
   await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS metrics JSONB NOT NULL DEFAULT '[]'::jsonb;`);
   await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS highlights JSONB NOT NULL DEFAULT '[]'::jsonb;`);
+  await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS repo_url TEXT NOT NULL DEFAULT '';`);
   await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS cta_label TEXT NOT NULL DEFAULT '';`);
   await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS is_featured BOOLEAN NOT NULL DEFAULT FALSE;`);
 }
@@ -357,9 +372,9 @@ async function seedProjectsIfEmpty() {
     await pool.query(
       `
         INSERT INTO projects
-          (title, category, role, client_label, description, metrics, highlights, tags, image_key, link_url, cta_label, is_featured, sort_order, is_visible)
+          (title, category, role, client_label, description, metrics, highlights, tags, image_key, link_url, repo_url, cta_label, is_featured, sort_order, is_visible)
         VALUES
-          ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+          ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
       `,
       [
         p.title,
@@ -372,6 +387,7 @@ async function seedProjectsIfEmpty() {
         JSON.stringify(p.tags),
         p.imageKey,
         p.linkUrl,
+        p.repoUrl,
         p.ctaLabel,
         p.isFeatured,
         p.sortOrder,
@@ -394,7 +410,7 @@ function normalizeOptionalText(value: unknown, fallback = '', maxLen = 200) {
   return s.slice(0, maxLen);
 }
 
-function normalizeLinkUrl(value: unknown) {
+function normalizeLinkUrl(value: unknown, fieldLabel = 'Link URL') {
   const raw = String(value ?? '').trim();
   if (!raw) return '';
   if (raw.startsWith('/') && !raw.startsWith('//')) return raw.slice(0, 500);
@@ -406,7 +422,7 @@ function normalizeLinkUrl(value: unknown) {
   } catch {
     // fall through
   }
-  throw new Error('Link URL harus berupa URL http(s) yang valid atau dikosongkan');
+  throw new Error(`${fieldLabel} harus berupa URL http(s) yang valid atau dikosongkan`);
 }
 
 function normalizeSortOrder(value: unknown) {
@@ -531,6 +547,7 @@ export async function getProjects(input?: { includeHidden?: boolean }): Promise<
       tags: unknown;
       image_key: string;
       link_url: string;
+      repo_url: string;
       cta_label: string;
       is_featured: boolean;
       sort_order: number;
@@ -549,6 +566,7 @@ export async function getProjects(input?: { includeHidden?: boolean }): Promise<
           tags,
           image_key,
           link_url,
+          repo_url,
           cta_label,
           is_featured,
           sort_order,
@@ -572,6 +590,7 @@ export async function getProjects(input?: { includeHidden?: boolean }): Promise<
       imageKey: r.image_key,
       imageUrl: resolveProjectImage(r.image_key),
       linkUrl: r.link_url || '',
+      repoUrl: r.repo_url || '',
       ctaLabel: r.cta_label || '',
       isFeatured: Boolean(r.is_featured),
       sortOrder: r.sort_order,
@@ -597,6 +616,7 @@ export async function createProject(input: {
   tags: unknown;
   imageKey: unknown;
   linkUrl?: unknown;
+  repoUrl?: unknown;
   ctaLabel?: unknown;
   isFeatured?: unknown;
   sortOrder?: unknown;
@@ -614,7 +634,8 @@ export async function createProject(input: {
   const highlights = normalizeHighlights(input.highlights);
   const tags = normalizeTags(input.tags);
   const imageKey = normalizeImageKey(input.imageKey);
-  const linkUrl = normalizeLinkUrl(input.linkUrl);
+  const linkUrl = normalizeLinkUrl(input.linkUrl, 'Link URL');
+  const repoUrl = normalizeLinkUrl(input.repoUrl, 'Repository URL');
   const ctaLabel = normalizeOptionalText(input.ctaLabel, '', 60);
   const isFeatured = normalizeBoolean(input.isFeatured ?? false);
   const sortOrder =
@@ -633,9 +654,9 @@ export async function createProject(input: {
   await pool.query(
     `
       INSERT INTO projects
-        (title, category, role, client_label, description, metrics, highlights, tags, image_key, link_url, cta_label, is_featured, sort_order, is_visible)
+        (title, category, role, client_label, description, metrics, highlights, tags, image_key, link_url, repo_url, cta_label, is_featured, sort_order, is_visible)
       VALUES
-        ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+        ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
     `,
     [
       title,
@@ -648,6 +669,7 @@ export async function createProject(input: {
       JSON.stringify(tags),
       imageKey,
       linkUrl,
+      repoUrl,
       ctaLabel,
       isFeatured,
       finalSortOrder,
@@ -668,6 +690,7 @@ export async function updateProject(input: {
   tags: unknown;
   imageKey: unknown;
   linkUrl?: unknown;
+  repoUrl?: unknown;
   ctaLabel?: unknown;
   isFeatured?: unknown;
   sortOrder: unknown;
@@ -688,7 +711,8 @@ export async function updateProject(input: {
   const highlights = normalizeHighlights(input.highlights);
   const tags = normalizeTags(input.tags);
   const imageKey = normalizeImageKey(input.imageKey);
-  const linkUrl = normalizeLinkUrl(input.linkUrl);
+  const linkUrl = normalizeLinkUrl(input.linkUrl, 'Link URL');
+  const repoUrl = normalizeLinkUrl(input.repoUrl, 'Repository URL');
   const ctaLabel = normalizeOptionalText(input.ctaLabel, '', 60);
   const isFeatured = normalizeBoolean(input.isFeatured ?? false);
   const sortOrder = normalizeSortOrder(input.sortOrder);
@@ -709,10 +733,11 @@ export async function updateProject(input: {
         tags = $9,
         image_key = $10,
         link_url = $11,
-        cta_label = $12,
-        is_featured = $13,
-        sort_order = $14,
-        is_visible = $15,
+        repo_url = $12,
+        cta_label = $13,
+        is_featured = $14,
+        sort_order = $15,
+        is_visible = $16,
         updated_at = NOW()
       WHERE id = $1
     `,
@@ -728,6 +753,7 @@ export async function updateProject(input: {
       JSON.stringify(tags),
       imageKey,
       linkUrl,
+      repoUrl,
       ctaLabel,
       isFeatured,
       sortOrder,
@@ -796,8 +822,9 @@ export async function seedCvProjects(): Promise<{ added: number; updated: number
             highlights = $8,
             tags = $9,
             link_url = CASE WHEN $10 <> '' THEN $10 ELSE link_url END,
-            cta_label = CASE WHEN $11 <> '' THEN $11 ELSE cta_label END,
-            image_key = CASE WHEN image_key = 'none' AND $12 <> 'none' THEN $12 ELSE image_key END,
+            repo_url = CASE WHEN $11 <> '' THEN $11 ELSE repo_url END,
+            cta_label = CASE WHEN $12 <> '' THEN $12 ELSE cta_label END,
+            image_key = CASE WHEN image_key = 'none' AND $13 <> 'none' THEN $13 ELSE image_key END,
             updated_at = NOW()
           WHERE id = $1
         `,
@@ -812,6 +839,7 @@ export async function seedCvProjects(): Promise<{ added: number; updated: number
           JSON.stringify(cv.highlights),
           JSON.stringify(cv.tags),
           cv.linkUrl,
+          cv.repoUrl,
           cv.ctaLabel,
           cv.imageKey,
         ]
@@ -829,9 +857,9 @@ export async function seedCvProjects(): Promise<{ added: number; updated: number
         await pool.query(
           `
             INSERT INTO projects
-              (title, category, role, client_label, description, metrics, highlights, tags, image_key, link_url, cta_label, is_featured, sort_order, is_visible)
+              (title, category, role, client_label, description, metrics, highlights, tags, image_key, link_url, repo_url, cta_label, is_featured, sort_order, is_visible)
             VALUES
-              ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+              ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
           `,
           [
             p.title,
@@ -844,6 +872,7 @@ export async function seedCvProjects(): Promise<{ added: number; updated: number
             JSON.stringify(p.tags),
             p.imageKey,
             p.linkUrl,
+            p.repoUrl,
             p.ctaLabel,
             p.isFeatured,
             i + 1,

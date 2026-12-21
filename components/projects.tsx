@@ -2,12 +2,11 @@
 
 import React, { useMemo, useRef, useState, useEffect } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import SectionHeading from './section-heading';
-import Project, { isUnoptimizedImage } from './project';
+import Project, { ProjectActionLinks, isUnoptimizedImage } from './project';
 import { useSectionInView } from '@/lib/hooks';
 import { motion, AnimatePresence } from 'framer-motion';
-import { BsArrowUpRight, BsCheckCircleFill, BsLockFill, BsStars, BsX } from 'react-icons/bs';
+import { BsCheckCircleFill, BsStars, BsX } from 'react-icons/bs';
 import type { ProjectItem } from '@/lib/projects';
 
 const INITIAL_COUNT = 9;
@@ -139,6 +138,7 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
                   tags={project.tags}
                   imageUrl={project.imageUrl}
                   linkUrl={project.linkUrl}
+                  repoUrl={project.repoUrl}
                   ctaLabel={project.ctaLabel}
                   isFeatured={project.isFeatured}
                   isSpotlight={isSpotlight}
@@ -301,34 +301,14 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
               </div>
 
               {/* Pinned Footer */}
-              <div className="shrink-0 px-5 sm:px-7 py-3.5 sm:py-4 border-t border-black/10 dark:border-white/10 bg-gray-50/90 dark:bg-gray-900/95 backdrop-blur flex items-center justify-between gap-3">
-                {activeProject.linkUrl ? (
-                  activeProject.linkUrl.startsWith('/') ? (
-                    <Link
-                      href={activeProject.linkUrl}
-                      onClick={() => setActiveProject(null)}
-                      className="inline-flex items-center gap-2 rounded-full bg-gray-900 text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200 px-5 py-2.5 text-xs sm:text-sm font-semibold transition active:scale-95"
-                    >
-                      {activeProject.ctaLabel || 'Visit Project'}
-                      <BsArrowUpRight />
-                    </Link>
-                  ) : (
-                    <a
-                      href={activeProject.linkUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 rounded-full bg-gray-900 text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200 px-5 py-2.5 text-xs sm:text-sm font-semibold transition active:scale-95"
-                    >
-                      {activeProject.ctaLabel || 'Visit Project'}
-                      <BsArrowUpRight />
-                    </a>
-                  )
-                ) : (
-                  <span className="inline-flex items-center gap-2 rounded-full bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 px-4 py-2 text-xs font-medium">
-                    <BsLockFill />
-                    {activeProject.ctaLabel || 'Confidential / NDA'}
-                  </span>
-                )}
+              <div className="shrink-0 px-5 sm:px-7 py-3.5 sm:py-4 border-t border-black/10 dark:border-white/10 bg-gray-50/90 dark:bg-gray-900/95 backdrop-blur flex flex-wrap items-center justify-between gap-3">
+                <ProjectActionLinks
+                  linkUrl={activeProject.linkUrl}
+                  repoUrl={activeProject.repoUrl}
+                  ctaLabel={activeProject.ctaLabel}
+                  size="md"
+                  onInternalNavigate={() => setActiveProject(null)}
+                />
                 <button
                   type="button"
                   onClick={() => setActiveProject(null)}

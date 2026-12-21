@@ -74,6 +74,7 @@ export default function AdminProjectForm({
   const [tags, setTags] = useState<string[]>(project?.tags ?? []);
   const [tagInput, setTagInput] = useState('');
   const [linkUrl, setLinkUrl] = useState(project?.linkUrl ?? '');
+  const [repoUrl, setRepoUrl] = useState(project?.repoUrl ?? '');
   const [ctaLabel, setCtaLabel] = useState(project?.ctaLabel ?? '');
   const [isFeatured, setIsFeatured] = useState(project?.isFeatured ?? false);
   const [isVisible, setIsVisible] = useState(project?.isVisible ?? true);
@@ -553,7 +554,7 @@ export default function AdminProjectForm({
       <div className="grid sm:grid-cols-2 gap-3.5">
         <div className="grid gap-1.5">
           <label className="text-xs font-semibold text-gray-700 dark:text-white/80">
-            Link Live Project (opsional — kosongkan jika NDA)
+            Link Live Demo / Project (opsional — kosongkan jika NDA)
           </label>
           <input
             name="linkUrl"
@@ -566,12 +567,26 @@ export default function AdminProjectForm({
         </div>
 
         <div className="grid gap-1.5">
+          <label className="text-xs font-semibold text-gray-700 dark:text-white/80">
+            Link Repository / Case Study GitHub (opsional)
+          </label>
+          <input
+            name="repoUrl"
+            value={repoUrl}
+            onChange={(e) => setRepoUrl(e.target.value)}
+            placeholder="https://github.com/kunc03/case-study-..."
+            className={inputCls}
+            disabled={disabled}
+          />
+        </div>
+
+        <div className="grid gap-1.5 sm:col-span-2">
           <label className="text-xs font-semibold text-gray-700 dark:text-white/80">Label Tombol / Status (opsional)</label>
           <input
             name="ctaLabel"
             value={ctaLabel}
             onChange={(e) => setCtaLabel(e.target.value)}
-            placeholder={linkUrl.trim() ? 'Visit Project' : 'Confidential / NDA'}
+            placeholder={linkUrl.trim() ? 'Live Demo / Visit Project' : 'Confidential / NDA'}
             className={inputCls}
             disabled={disabled}
           />
