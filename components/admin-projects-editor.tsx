@@ -259,8 +259,8 @@ export default function AdminProjectsEditor({ initialItems, dbReady }: { initial
               </div>
               <div className="text-xs text-gray-600 dark:text-white/60 truncate mt-0.5">
                 {item.role ? `${item.role}` : ''}
-                {item.role && (item.clientLabel || item.linkUrl) ? ' · ' : ''}
-                {item.clientLabel || item.linkUrl || 'Tanpa link publik'}
+                {item.role && (item.clientLabel || item.linkUrl || item.repoUrl) ? ' · ' : ''}
+                {item.clientLabel || item.linkUrl || item.repoUrl || 'Tanpa link publik'}
                 {item.highlights.length > 0 ? ` · ${item.highlights.length} poin` : ''}
               </div>
             </div>

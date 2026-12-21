@@ -20,6 +20,7 @@ export async function GET() {
       imageKey: p.imageKey,
       imageSrc: resolveProjectPreviewSrc(p.imageKey),
       linkUrl: p.linkUrl,
+      repoUrl: p.repoUrl,
       ctaLabel: p.ctaLabel,
       isFeatured: p.isFeatured,
       sortOrder: p.sortOrder,

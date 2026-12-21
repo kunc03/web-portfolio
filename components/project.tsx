@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { StaticImageData } from 'next/image';
-import { BsArrowUpRight, BsCheckCircleFill, BsLockFill, BsStars } from 'react-icons/bs';
+import { BsArrowUpRight, BsCheckCircleFill, BsGithub, BsLockFill, BsStars } from 'react-icons/bs';
 import { FiBox, FiCode, FiCpu, FiGlobe, FiLayers, FiMapPin, FiShield, FiShoppingBag, FiZap } from 'react-icons/fi';
 
 export type ProjectProps = {
@@ -18,6 +18,7 @@ export type ProjectProps = {
   tags: string[];
   imageUrl: StaticImageData | null;
   linkUrl: string;
+  repoUrl?: string;
   ctaLabel?: string;
   isFeatured?: boolean;
   isSpotlight?: boolean;
@@ -200,6 +201,79 @@ export function isUnoptimizedImage(imageUrl: StaticImageData | null): boolean {
   return false;
 }
 
+export function ProjectActionLinks({
+  linkUrl,
+  repoUrl,
+  ctaLabel = '',
+  size = 'sm',
+  onInternalNavigate,
+}: {
+  linkUrl?: string;
+  repoUrl?: string;
+  ctaLabel?: string;
+  size?: 'sm' | 'md';
+  onInternalNavigate?: () => void;
+}) {
+  const cleanLink = (linkUrl ?? '').trim();
+  const cleanRepo = (repoUrl ?? '').trim();
+  const hasLink = Boolean(cleanLink);
+  const hasRepo = Boolean(cleanRepo);
+  const resolvedCta = ctaLabel.trim() || 'Visit Project';
+
+  const primaryBtnCls = [
+    'inline-flex items-center justify-center gap-1.5 rounded-full bg-gray-900 text-white hover:bg-gray-800',
+    'dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200 font-semibold transition active:scale-95',
+    size === 'md' ? 'gap-2 px-5 py-2.5 text-xs sm:text-sm' : 'px-4 py-2 text-xs sm:text-sm',
+  ].join(' ');
+
+  const repoBtnCls = [
+    'inline-flex items-center justify-center gap-1.5 rounded-full bg-black/[0.05] text-gray-900 hover:bg-black/10',
+    'dark:bg-white/10 dark:text-white dark:hover:bg-white/20 ring-1 ring-inset ring-black/10 dark:ring-white/15',
+    'font-medium transition active:scale-95',
+    size === 'md' ? 'px-4 py-2.5 text-xs sm:text-sm' : 'px-3.5 py-2 text-xs sm:text-sm',
+  ].join(' ');
+
+  if (!hasLink && !hasRepo) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 px-3.5 py-1.5 text-xs font-medium">
+        <BsLockFill className="text-[11px] text-gray-500 dark:text-gray-400" />
+        {ctaLabel.trim() || 'Confidential / NDA'}
+      </span>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {hasLink &&
+        (cleanLink.startsWith('/') ? (
+          <Link href={cleanLink} onClick={onInternalNavigate} className={primaryBtnCls}>
+            {resolvedCta}
+            <BsArrowUpRight className="text-xs" />
+          </Link>
+        ) : (
+          <a href={cleanLink} target="_blank" rel="noopener noreferrer" className={primaryBtnCls}>
+            {resolvedCta}
+            <BsArrowUpRight className="text-xs" />
+          </a>
+        ))}
+
+      {!hasLink && hasRepo && ctaLabel.trim() && (
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 px-3 py-1.5 text-xs font-medium">
+          <BsLockFill className="text-[11px] text-gray-500 dark:text-gray-400" />
+          {ctaLabel.trim()}
+        </span>
+      )}
+
+      {hasRepo && (
+        <a href={cleanRepo} target="_blank" rel="noopener noreferrer" className={repoBtnCls}>
+          <BsGithub className="text-xs" />
+          Case Study
+        </a>
+      )}
+    </div>
+  );
+}
+
 export default function Project({
   title,
   category = 'Featured',
@@ -211,19 +285,20 @@ export default function Project({
   tags,
   imageUrl,
   linkUrl,
+  repoUrl = '',
   ctaLabel = '',
   isFeatured = false,
   isSpotlight = false,
   onSelectDetails,
 }: ProjectProps) {
   const hasLink = Boolean(linkUrl && linkUrl.trim());
+  const hasRepo = Boolean(repoUrl && repoUrl.trim());
   const visibleMetrics = (metrics.length > 0 ? metrics : tags.slice(0, 3)).slice(0, 3);
   const visibleHighlights = highlights.slice(0, isSpotlight ? 3 : 2);
   const visibleTags = tags.slice(0, isSpotlight ? 8 : 6);
   const extraTagCount = Math.max(0, tags.length - visibleTags.length);
   const hasMoreDetails =
     highlights.length > visibleHighlights.length || extraTagCount > 0 || description.length > 160;
-  const resolvedCta = ctaLabel || (hasLink ? 'Visit Project' : 'Confidential / NDA');
   const spotlightBorderClass = isSpotlight
     ? 'border-b md:border-b-0 md:border-r border-black/5 dark:border-white/10'
     : 'border-b border-black/5 dark:border-white/10';
@@ -352,7 +427,15 @@ export default function Project({
               </span>
               <div className="min-w-0">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-white/60">
-                  {hasLink ? (linkUrl.startsWith('/') ? 'Interactive Live Demo' : 'Live Full-Stack Build') : 'Enterprise Architecture · NDA'}
+                  {hasLink
+                    ? linkUrl.startsWith('/')
+                      ? 'Interactive Live Demo'
+                      : hasRepo && clientLabel.toLowerCase().includes('nda')
+                        ? 'Anonymized Live Demo · Case Study'
+                        : 'Live Full-Stack Build'
+                    : hasRepo
+                      ? 'Clean-Room Case Study · NDA'
+                      : 'Enterprise Architecture · NDA'}
                 </div>
                 <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">
                   {role || title}
@@ -437,32 +520,7 @@ export default function Project({
 
         {/* Footer Actions */}
         <div className="mt-auto pt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-black/5 dark:border-white/10">
-          {hasLink ? (
-            linkUrl.startsWith('/') ? (
-              <Link
-                href={linkUrl}
-                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-gray-900 text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200 px-4 py-2 text-xs sm:text-sm font-semibold transition active:scale-95"
-              >
-                {resolvedCta}
-                <BsArrowUpRight className="text-xs" />
-              </Link>
-            ) : (
-              <a
-                href={linkUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-gray-900 text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200 px-4 py-2 text-xs sm:text-sm font-semibold transition active:scale-95"
-              >
-                {resolvedCta}
-                <BsArrowUpRight className="text-xs" />
-              </a>
-            )
-          ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 px-3.5 py-1.5 text-xs font-medium">
-              <BsLockFill className="text-[11px] text-gray-500 dark:text-gray-400" />
-              {resolvedCta}
-            </span>
-          )}
+          <ProjectActionLinks linkUrl={linkUrl} repoUrl={repoUrl} ctaLabel={ctaLabel} size="sm" />
 
           {onSelectDetails && (hasMoreDetails || highlights.length > 0) && (
             <button

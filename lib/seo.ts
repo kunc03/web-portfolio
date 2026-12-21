@@ -118,6 +118,9 @@ export function buildPortfolioJsonLd(input: {
       ...(project.linkUrl && (project.linkUrl.startsWith('https://') || project.linkUrl.startsWith('http://'))
         ? { url: project.linkUrl }
         : {}),
+      ...(project.repoUrl && (project.repoUrl.startsWith('https://') || project.repoUrl.startsWith('http://'))
+        ? { sameAs: project.repoUrl }
+        : {}),
       author: { '@id': personId },
     }));
 
