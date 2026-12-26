@@ -1,22 +1,35 @@
 'use client';
 
-import React, { useMemo, useRef, useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import SectionHeading from './section-heading';
-import Project, { ProjectActionLinks, isUnoptimizedImage } from './project';
+import Project, {
+  ArchitecturePreview,
+  getProjectAccentGradient,
+  isUnoptimizedImage,
+  ProjectActionLinks,
+  ProjectVisualIcon,
+} from './project';
 import { useSectionInView } from '@/lib/hooks';
 import { motion, AnimatePresence } from 'framer-motion';
-import { BsCheckCircleFill, BsStars, BsX } from 'react-icons/bs';
+import { BsCheckCircleFill, BsChevronLeft, BsChevronRight, BsStars, BsX } from 'react-icons/bs';
+import { FiLayers } from 'react-icons/fi';
 import type { ProjectItem } from '@/lib/projects';
-
-const INITIAL_COUNT = 9;
 
 export default function Projects({ projects }: { projects: ProjectItem[] }) {
   const { ref } = useSectionInView('#projects');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const [showAll, setShowAll] = useState(false);
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
+  const [canScrollPrev, setCanScrollPrev] = useState(false);
+  const [canScrollNext, setCanScrollNext] = useState(false);
+  const [activeDotIndex, setActiveDotIndex] = useState(0);
+  const [visibleRange, setVisibleRange] = useState<{ start: number; end: number }>({
+    start: 1,
+    end: 1,
+  });
+
   const sectionRef = useRef<HTMLElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
 
   const categories = useMemo(() => {
     const unique = Array.from(new Set(projects.map((p) => (p.category || 'Featured').trim()).filter(Boolean)));
@@ -29,8 +42,67 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
     return projects.filter((p) => (p.category || 'Featured').trim() === selectedCategory);
   }, [projects, selectedCategory]);
 
-  const visible = showAll ? filteredProjects : filteredProjects.slice(0, INITIAL_COUNT);
-  const hasMore = filteredProjects.length > INITIAL_COUNT;
+  const activeIndex = useMemo(() => {
+    if (!activeProject) return -1;
+    return filteredProjects.findIndex((p) => p.id === activeProject.id);
+  }, [activeProject, filteredProjects]);
+
+  const prevModalProject = activeIndex > 0 ? filteredProjects[activeIndex - 1] ?? null : null;
+  const nextModalProject =
+    activeIndex >= 0 && activeIndex < filteredProjects.length - 1
+      ? filteredProjects[activeIndex + 1] ?? null
+      : null;
+
+  const updateScrollState = useCallback(() => {
+    const el = trackRef.current;
+    if (!el || filteredProjects.length === 0) {
+      setCanScrollPrev(false);
+      setCanScrollNext(false);
+      setActiveDotIndex(0);
+      setVisibleRange({ start: 0, end: 0 });
+      return;
+    }
+
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    setCanScrollPrev(el.scrollLeft > 4);
+    setCanScrollNext(el.scrollLeft < maxScroll - 4);
+
+    const firstCard = el.firstElementChild as HTMLElement | null;
+    const gap = window.innerWidth >= 640 ? 20 : 16;
+    const step = firstCard ? firstCard.offsetWidth + gap : Math.max(1, el.clientWidth);
+    const startIdx = Math.min(
+      filteredProjects.length - 1,
+      Math.max(0, Math.round(el.scrollLeft / Math.max(1, step)))
+    );
+    const cardsInView = Math.max(1, Math.round((el.clientWidth + gap) / Math.max(1, step)));
+    const endIdx = Math.min(filteredProjects.length, startIdx + cardsInView);
+
+    setActiveDotIndex(startIdx);
+    setVisibleRange({ start: startIdx + 1, end: endIdx });
+  }, [filteredProjects.length]);
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+
+    updateScrollState();
+    const rafId = requestAnimationFrame(updateScrollState);
+    el.addEventListener('scroll', updateScrollState, { passive: true });
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(updateScrollState);
+      resizeObserver.observe(el);
+    }
+    window.addEventListener('resize', updateScrollState);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      el.removeEventListener('scroll', updateScrollState);
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', updateScrollState);
+    };
+  }, [updateScrollState]);
 
   useEffect(() => {
     if (!activeProject) return;
@@ -38,26 +110,57 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
     document.body.style.overflow = 'hidden';
 
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') setActiveProject(null);
+      if (e.key === 'Escape') {
+        setActiveProject(null);
+      } else if (e.key === 'ArrowLeft' && prevModalProject) {
+        setActiveProject(prevModalProject);
+      } else if (e.key === 'ArrowRight' && nextModalProject) {
+        setActiveProject(nextModalProject);
+      }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [activeProject]);
+  }, [activeProject, prevModalProject, nextModalProject]);
 
   function handleSelectCategory(cat: string) {
     setSelectedCategory(cat);
-    setShowAll(false);
+    const el = trackRef.current;
+    if (el) {
+      el.scrollTo({ left: 0, behavior: 'smooth' });
+    }
   }
 
-  function handleShowLess() {
-    setShowAll(false);
-    setTimeout(() => {
-      sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 50);
+  function scrollByDirection(direction: -1 | 1) {
+    const el = trackRef.current;
+    if (!el) return;
+    const firstCard = el.firstElementChild as HTMLElement | null;
+    const gap = window.innerWidth >= 640 ? 20 : 16;
+    const singleStep = firstCard ? firstCard.offsetWidth + gap : el.clientWidth * 0.85;
+    const desktopStep = el.clientWidth >= 640 ? Math.max(singleStep, el.clientWidth * 0.72) : singleStep;
+    el.scrollBy({ left: desktopStep * direction, behavior: 'smooth' });
   }
+
+  function scrollToIndex(idx: number) {
+    const el = trackRef.current;
+    if (!el) return;
+    const targetChild = el.children[idx] as HTMLElement | undefined;
+    if (targetChild) {
+      el.scrollTo({
+        left: idx === 0 ? 0 : Math.max(0, targetChild.offsetLeft - 4),
+        behavior: 'smooth',
+      });
+    }
+  }
+
+  const rangeText =
+    filteredProjects.length === 0
+      ? '0 / 0'
+      : visibleRange.start === visibleRange.end
+        ? `${String(visibleRange.start).padStart(2, '0')} / ${String(filteredProjects.length).padStart(2, '0')}`
+        : `${String(visibleRange.start).padStart(2, '0')}–${String(visibleRange.end).padStart(2, '0')} / ${String(filteredProjects.length).padStart(2, '0')}`;
 
   return (
     <section
@@ -66,108 +169,159 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
         sectionRef.current = el;
       }}
       id="projects"
-      className="scroll-mt-28 mt-24 sm:mt-28 mb-24 sm:mb-36 w-full max-w-[66rem] mx-auto relative"
+      className="scroll-mt-28 mt-24 sm:mt-28 mb-24 sm:mb-36 w-full max-w-[68rem] mx-auto relative"
     >
       <SectionHeading>Key Production &amp; Featured Projects</SectionHeading>
 
-      <p className="text-center text-sm sm:text-base text-gray-600 dark:text-gray-300 max-w-2xl mx-auto -mt-4 mb-7 px-2">
-        Production systems, enterprise portals, and client web applications shipped across React, Next.js, TypeScript, Nuxt, Vue, Angular (v15–20), Laravel, PostgreSQL, Strapi, AWS, Supabase, and Firebase.
+      <p className="text-center text-sm sm:text-base text-gray-600 dark:text-gray-300 max-w-2xl mx-auto -mt-4 mb-6 px-2">
+        Swipe or browse horizontally to scan featured work, then click any card for full architecture &amp; engineering details.
       </p>
 
-      {/* Category Filter Bar */}
-      {categories.length > 0 && (
-        <div className="flex flex-wrap items-center justify-center gap-2 mb-7 px-1">
-          {categories.map((cat) => {
-            const active = selectedCategory === cat;
-            const count =
-              cat === 'All'
-                ? projects.length
-                : projects.filter((p) => (p.category || 'Featured').trim() === cat).length;
+      {/* Filter & Slider Toolbar */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5 px-1">
+        {/* Category Pills */}
+        {categories.length > 0 ? (
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+            {categories.map((cat) => {
+              const active = selectedCategory === cat;
+              const count =
+                cat === 'All'
+                  ? projects.length
+                  : projects.filter((p) => (p.category || 'Featured').trim() === cat).length;
 
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => handleSelectCategory(cat)}
-                className={[
-                  'shrink-0 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs sm:text-sm font-medium transition-all',
-                  active
-                    ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-950 shadow-sm'
-                    : 'bg-white/75 text-gray-700 hover:bg-white dark:bg-white/10 dark:text-gray-200 dark:hover:bg-white/15 ring-1 ring-inset ring-black/10 dark:ring-white/15',
-                ].join(' ')}
-              >
-                <span>{cat}</span>
-                <span
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => handleSelectCategory(cat)}
                   className={[
-                    'rounded-full px-1.5 py-0.2 text-[11px]',
-                    active ? 'bg-white/20 dark:bg-black/15' : 'bg-black/5 dark:bg-white/10',
+                    'shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-all',
+                    active
+                      ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-950 shadow-sm'
+                      : 'bg-white/75 text-gray-700 hover:bg-white dark:bg-white/10 dark:text-gray-200 dark:hover:bg-white/15 ring-1 ring-inset ring-black/10 dark:ring-white/15',
                   ].join(' ')}
                 >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+                  <span>{cat}</span>
+                  <span
+                    className={[
+                      'rounded-full px-1.5 py-0.2 text-[11px]',
+                      active ? 'bg-white/20 dark:bg-black/15' : 'bg-black/5 dark:bg-white/10',
+                    ].join(' ')}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div />
+        )}
 
-      {/* Responsive Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 w-full min-w-0">
-        <AnimatePresence initial={false} mode="popLayout">
-          {visible.map((project, index) => {
-            const isSpotlight = visible.length === 1 || (index === 0 && visible.length % 2 === 1);
-            return (
-              <motion.div
-                key={project.id}
-                layout
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.97 }}
-                transition={{ duration: 0.25 }}
-                className={`h-full min-w-0 w-full ${isSpotlight ? 'md:col-span-2' : ''}`}
-              >
-                <Project
-                  id={project.id}
-                  title={project.title}
-                  category={project.category}
-                  role={project.role}
-                  clientLabel={project.clientLabel}
-                  description={project.description}
-                  metrics={project.metrics}
-                  highlights={project.highlights}
-                  tags={project.tags}
-                  imageUrl={project.imageUrl}
-                  linkUrl={project.linkUrl}
-                  repoUrl={project.repoUrl}
-                  ctaLabel={project.ctaLabel}
-                  isFeatured={project.isFeatured}
-                  isSpotlight={isSpotlight}
-                  onSelectDetails={() => setActiveProject(project)}
-                />
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
+        {/* Slider Prev / Next Controls + Counter */}
+        {filteredProjects.length > 0 && (
+          <div className="flex items-center justify-center sm:justify-end gap-2.5 shrink-0">
+            <span
+              aria-live="polite"
+              className="text-xs font-semibold tabular-nums text-gray-600 dark:text-gray-300 px-2"
+            >
+              {rangeText}
+            </span>
+            <button
+              type="button"
+              onClick={() => scrollByDirection(-1)}
+              disabled={!canScrollPrev}
+              aria-label="Previous projects"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/85 text-gray-900 ring-1 ring-black/10 shadow-sm hover:bg-white dark:bg-white/10 dark:text-white dark:ring-white/15 dark:hover:bg-white/20 transition disabled:opacity-35 disabled:pointer-events-none"
+            >
+              <BsChevronLeft className="text-sm" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollByDirection(1)}
+              disabled={!canScrollNext}
+              aria-label="Next projects"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/85 text-gray-900 ring-1 ring-black/10 shadow-sm hover:bg-white dark:bg-white/10 dark:text-white dark:ring-white/15 dark:hover:bg-white/20 transition disabled:opacity-35 disabled:pointer-events-none"
+            >
+              <BsChevronRight className="text-sm" />
+            </button>
+          </div>
+        )}
       </div>
 
-      {filteredProjects.length === 0 && (
+      {/* Horizontal Carousel Track */}
+      {filteredProjects.length > 0 ? (
+        <div
+          ref={trackRef}
+          data-testid="projects-slider-track"
+          tabIndex={0}
+          aria-label="Featured projects horizontal slider"
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowLeft') {
+              e.preventDefault();
+              scrollByDirection(-1);
+            } else if (e.key === 'ArrowRight') {
+              e.preventDefault();
+              scrollByDirection(1);
+            }
+          }}
+          className="relative flex items-stretch gap-4 sm:gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar px-1 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/60 rounded-2xl"
+        >
+          {filteredProjects.map((project, index) => (
+            <motion.div
+              key={`${selectedCategory}-${project.id}`}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, delay: Math.min(index * 0.03, 0.18) }}
+              className="w-[84%] max-w-[20.5rem] sm:w-[calc((100%-1.25rem)/2)] sm:max-w-none lg:w-[calc((100%-2.5rem)/3)] shrink-0 snap-start flex"
+            >
+              <Project
+                id={project.id}
+                title={project.title}
+                category={project.category}
+                role={project.role}
+                clientLabel={project.clientLabel}
+                description={project.description}
+                metrics={project.metrics}
+                highlights={project.highlights}
+                tags={project.tags}
+                imageUrl={project.imageUrl}
+                linkUrl={project.linkUrl}
+                repoUrl={project.repoUrl}
+                ctaLabel={project.ctaLabel}
+                isFeatured={project.isFeatured}
+                onSelectDetails={() => setActiveProject(project)}
+              />
+            </motion.div>
+          ))}
+        </div>
+      ) : (
         <div className="text-center py-12 text-sm text-gray-500 dark:text-gray-400">
           No projects found in this category.
         </div>
       )}
 
-      {hasMore && (
-        <div className="flex justify-center mt-10">
-          <button
-            type="button"
-            onClick={showAll ? handleShowLess : () => setShowAll(true)}
-            className="group flex items-center gap-2.5 bg-gray-900 text-white px-7 py-3 rounded-full text-sm sm:text-base font-medium outline-none focus:scale-105 hover:scale-105 hover:bg-gray-950 active:scale-100 transition-all dark:bg-white/10 dark:hover:bg-white/20 borderBlack"
-          >
-            {showAll ? 'Show less projects' : `Explore all ${filteredProjects.length} projects`}
-            <span className={`transition-transform duration-300 inline-block font-bold ${showAll ? 'rotate-180' : 'group-hover:translate-y-0.5'}`}>
-              ↓
-            </span>
-          </button>
+      {/* Subtle Progress Dots */}
+      {filteredProjects.length > 1 && (
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 px-2" aria-label="Project slide indicators">
+          {filteredProjects.map((proj, idx) => {
+            const isActive = idx === activeDotIndex;
+            return (
+              <button
+                key={proj.id}
+                type="button"
+                onClick={() => scrollToIndex(idx)}
+                aria-label={`Jump to project ${idx + 1}: ${proj.title}`}
+                aria-current={isActive ? 'true' : undefined}
+                className={[
+                  'h-1.5 rounded-full transition-all duration-300',
+                  isActive
+                    ? 'w-6 bg-gray-900 dark:bg-white'
+                    : 'w-1.5 bg-black/20 hover:bg-black/40 dark:bg-white/25 dark:hover:bg-white/50',
+                ].join(' ')}
+              />
+            );
+          })}
         </div>
       )}
 
@@ -204,7 +358,7 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
 
               {/* Scrollable Content */}
               <div className="flex-1 overflow-y-auto no-scrollbar">
-                {activeProject.imageUrl && (
+                {activeProject.imageUrl ? (
                   <div className="relative w-full h-48 sm:h-64 bg-gray-100 dark:bg-slate-900/90 border-b border-black/5 dark:border-white/10">
                     <Image
                       src={activeProject.imageUrl}
@@ -215,9 +369,44 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
                       className="object-contain p-2 sm:p-3"
                     />
                   </div>
+                ) : (
+                  <div
+                    className={[
+                      'relative p-5 sm:p-6 pr-14 overflow-hidden bg-gradient-to-br border-b border-black/5 dark:border-white/10',
+                      getProjectAccentGradient(activeProject.category),
+                    ].join(' ')}
+                  >
+                    <div
+                      className="absolute inset-0 text-slate-900/[0.07] dark:text-white/[0.11] pointer-events-none"
+                      style={{
+                        backgroundImage: 'radial-gradient(currentColor 1px, transparent 1px)',
+                        backgroundSize: '18px 18px',
+                        WebkitMaskImage: 'radial-gradient(ellipse at 85% 20%, black 10%, transparent 72%)',
+                        maskImage: 'radial-gradient(ellipse at 85% 20%, black 10%, transparent 72%)',
+                      }}
+                      aria-hidden="true"
+                    />
+                    <div className="relative z-10 flex items-center gap-3">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-slate-900 shadow-sm ring-1 ring-slate-900/10 dark:bg-gray-950/75 dark:text-white dark:ring-white/15">
+                        <ProjectVisualIcon title={activeProject.title} category={activeProject.category} />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-white/65">
+                          <FiLayers className="text-[11px]" />
+                          <span>{activeProject.category || 'Featured'} Architecture Overview</span>
+                        </div>
+                        <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                          {activeProject.clientLabel || activeProject.role || activeProject.title}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="relative z-10">
+                      <ArchitecturePreview title={activeProject.title} category={activeProject.category} />
+                    </div>
+                  </div>
                 )}
 
-                <div className={`p-5 sm:p-7 space-y-4 ${!activeProject.imageUrl ? 'pr-14' : ''}`}>
+                <div className={`p-5 sm:p-7 space-y-4 ${activeProject.imageUrl ? '' : 'pt-5'}`}>
                   <div className="flex flex-wrap items-center gap-2">
                     {activeProject.category && (
                       <span className="rounded-full bg-gray-900 text-white dark:bg-white/15 px-3 py-0.5 text-xs font-semibold">
@@ -300,7 +489,7 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
                 </div>
               </div>
 
-              {/* Pinned Footer */}
+              {/* Pinned Footer with External Links + Prev/Next Modal Navigation */}
               <div className="shrink-0 px-5 sm:px-7 py-3.5 sm:py-4 border-t border-black/10 dark:border-white/10 bg-gray-50/90 dark:bg-gray-900/95 backdrop-blur flex flex-wrap items-center justify-between gap-3">
                 <ProjectActionLinks
                   linkUrl={activeProject.linkUrl}
@@ -309,13 +498,42 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
                   size="md"
                   onInternalNavigate={() => setActiveProject(null)}
                 />
-                <button
-                  type="button"
-                  onClick={() => setActiveProject(null)}
-                  className="rounded-full px-4 py-2 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 ring-1 ring-inset ring-black/10 dark:ring-white/15 transition"
-                >
-                  Close
-                </button>
+
+                <div className="flex items-center gap-2 ml-auto">
+                  {filteredProjects.length > 1 && activeIndex >= 0 && (
+                    <div className="inline-flex items-center gap-1 rounded-full bg-black/[0.04] dark:bg-white/[0.08] p-1">
+                      <button
+                        type="button"
+                        onClick={() => prevModalProject && setActiveProject(prevModalProject)}
+                        disabled={!prevModalProject}
+                        aria-label="Previous project details"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-full text-gray-700 dark:text-gray-200 hover:bg-white dark:hover:bg-white/15 transition disabled:opacity-35 disabled:pointer-events-none"
+                      >
+                        <BsChevronLeft className="text-xs" />
+                      </button>
+                      <span className="px-1.5 text-[11px] font-semibold tabular-nums text-gray-600 dark:text-gray-300">
+                        {activeIndex + 1}/{filteredProjects.length}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => nextModalProject && setActiveProject(nextModalProject)}
+                        disabled={!nextModalProject}
+                        aria-label="Next project details"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-full text-gray-700 dark:text-gray-200 hover:bg-white dark:hover:bg-white/15 transition disabled:opacity-35 disabled:pointer-events-none"
+                      >
+                        <BsChevronRight className="text-xs" />
+                      </button>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveProject(null)}
+                    className="rounded-full px-4 py-2 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 ring-1 ring-inset ring-black/10 dark:ring-white/15 transition"
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
             </motion.div>
           </motion.div>

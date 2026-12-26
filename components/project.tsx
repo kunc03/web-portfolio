@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { StaticImageData } from 'next/image';
-import { BsArrowUpRight, BsCheckCircleFill, BsGithub, BsLockFill, BsStars } from 'react-icons/bs';
+import { BsArrowRight, BsArrowUpRight, BsGithub, BsLockFill, BsStars } from 'react-icons/bs';
 import { FiBox, FiCode, FiCpu, FiGlobe, FiLayers, FiMapPin, FiShield, FiShoppingBag, FiZap } from 'react-icons/fi';
 
 export type ProjectProps = {
@@ -21,7 +21,6 @@ export type ProjectProps = {
   repoUrl?: string;
   ctaLabel?: string;
   isFeatured?: boolean;
-  isSpotlight?: boolean;
   onSelectDetails?: () => void;
 };
 
@@ -34,29 +33,31 @@ const CATEGORY_GRADIENTS: Record<string, string> = {
     'from-white via-violet-50/90 to-fuchsia-50/80 dark:from-violet-500/20 dark:via-fuchsia-500/10 dark:to-slate-900/90',
 };
 
-function getProjectAccentGradient(category: string) {
+export function getProjectAccentGradient(category: string) {
   return (
     CATEGORY_GRADIENTS[category.trim().toLowerCase()] ??
     'from-white via-slate-50 to-sky-50/80 dark:from-slate-700/25 dark:via-sky-900/20 dark:to-slate-900/90'
   );
 }
 
-function ArchitecturePreview({ title, category }: { title: string; category: string }) {
+export function ArchitecturePreview({ title, category }: { title: string; category: string }) {
   const key = `${title} ${category}`.toLowerCase();
 
   if (key.includes('ocr') || key.includes('certification') || key.includes('exam')) {
     return (
-      <div className="mt-2 rounded-xl border border-sky-500/20 bg-white/90 dark:bg-gray-950/75 p-2.5 shadow-sm text-[10px]">
-        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 font-semibold mb-1">
+      <div className="mt-3 rounded-xl border border-sky-500/20 bg-white/90 dark:bg-gray-950/75 p-3 shadow-sm text-xs">
+        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 font-semibold mb-1.5">
           <span>Socket.io Sync Timer</span>
-          <span className="rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5">KTP OCR Verified</span>
+          <span className="rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 text-[11px]">
+            KTP OCR Verified
+          </span>
         </div>
-        <div className="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
-          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">React + Redux</span>
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+          <span className="rounded bg-black/5 dark:bg-white/10 px-2 py-0.5">React + Redux</span>
           <span>→</span>
-          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">MUI Grid</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-2 py-0.5">MUI Grid</span>
           <span>→</span>
-          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">PDF/XLS</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-2 py-0.5">PDF/XLS</span>
         </div>
       </div>
     );
@@ -64,17 +65,17 @@ function ArchitecturePreview({ title, category }: { title: string; category: str
 
   if (key.includes('rbac') || key.includes('nfc') || key.includes('scoring')) {
     return (
-      <div className="mt-2 rounded-xl border border-amber-500/20 bg-white/90 dark:bg-gray-950/75 p-2.5 shadow-sm text-[10px]">
-        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 font-semibold mb-1">
+      <div className="mt-3 rounded-xl border border-amber-500/20 bg-white/90 dark:bg-gray-950/75 p-3 shadow-sm text-xs">
+        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 font-semibold mb-1.5">
           <span>27-Permission RBAC</span>
-          <span className="text-sky-700 dark:text-sky-300">IndexedDB Offline PWA</span>
+          <span className="text-sky-700 dark:text-sky-300 text-[11px]">IndexedDB Offline PWA</span>
         </div>
-        <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
-          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">UI Guards</span>
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+          <span className="rounded bg-black/5 dark:bg-white/10 px-2 py-0.5">UI Guards</span>
           <span>→</span>
-          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Firestore Rules</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-2 py-0.5">Firestore Rules</span>
           <span>→</span>
-          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Functions v2</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-2 py-0.5">Functions v2</span>
         </div>
       </div>
     );
@@ -82,17 +83,17 @@ function ArchitecturePreview({ title, category }: { title: string; category: str
 
   if (key.includes('e-commerce') || key.includes('qr-agent')) {
     return (
-      <div className="mt-2 rounded-xl border border-indigo-500/20 bg-white/90 dark:bg-gray-950/75 p-2.5 shadow-sm text-[10px]">
-        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 font-semibold mb-1">
+      <div className="mt-3 rounded-xl border border-indigo-500/20 bg-white/90 dark:bg-gray-950/75 p-3 shadow-sm text-xs">
+        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 font-semibold mb-1.5">
           <span>EN · JA · ID · KO · ZH</span>
-          <span className="text-indigo-700 dark:text-indigo-300">Vitest E2E Pass</span>
+          <span className="text-indigo-700 dark:text-indigo-300 text-[11px]">Vitest E2E Pass</span>
         </div>
-        <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
-          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Stripe Elements</span>
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+          <span className="rounded bg-black/5 dark:bg-white/10 px-2 py-0.5">Stripe Elements</span>
           <span>·</span>
-          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">JST RPC</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-2 py-0.5">JST RPC</span>
           <span>·</span>
-          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Audit Logs</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-2 py-0.5">Audit Logs</span>
         </div>
       </div>
     );
@@ -100,17 +101,17 @@ function ArchitecturePreview({ title, category }: { title: string; category: str
 
   if (key.includes('map') || key.includes('mall') || key.includes('retail complex') || key.includes('tenant')) {
     return (
-      <div className="mt-2 rounded-xl border border-emerald-500/20 bg-white/90 dark:bg-gray-950/75 p-2.5 shadow-sm text-[10px]">
-        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 font-semibold mb-1">
+      <div className="mt-3 rounded-xl border border-emerald-500/20 bg-white/90 dark:bg-gray-950/75 p-3 shadow-sm text-xs">
+        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 font-semibold mb-1.5">
           <span>Mapplic Spatial Floorplan</span>
-          <span className="text-emerald-700 dark:text-emerald-300">Strapi CMS Sync</span>
+          <span className="text-emerald-700 dark:text-emerald-300 text-[11px]">Strapi CMS Sync</span>
         </div>
-        <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
-          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Next.js</span>
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+          <span className="rounded bg-black/5 dark:bg-white/10 px-2 py-0.5">Next.js</span>
           <span>+</span>
-          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Shadcn UI</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-2 py-0.5">Shadcn UI</span>
           <span>→</span>
-          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Zones &amp; Directory</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-2 py-0.5">Zones &amp; Directory</span>
         </div>
       </div>
     );
@@ -118,17 +119,19 @@ function ArchitecturePreview({ title, category }: { title: string; category: str
 
   if (key.includes('pension') || key.includes('financial claims')) {
     return (
-      <div className="mt-2 rounded-xl border border-rose-500/20 bg-white/90 dark:bg-gray-950/75 p-2.5 shadow-sm text-[10px]">
-        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 font-semibold mb-1">
+      <div className="mt-3 rounded-xl border border-rose-500/20 bg-white/90 dark:bg-gray-950/75 p-3 shadow-sm text-xs">
+        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 font-semibold mb-1.5">
           <span>Angular 15–20 · RxJS 7</span>
-          <span className="rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5">AES/RSA + CSP</span>
+          <span className="rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 text-[11px]">
+            AES/RSA + CSP
+          </span>
         </div>
-        <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
-          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">4 Portals</span>
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+          <span className="rounded bg-black/5 dark:bg-white/10 px-2 py-0.5">4 Portals</span>
           <span>→</span>
-          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">JWT Guards</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-2 py-0.5">JWT Guards</span>
           <span>→</span>
-          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Excel/PDF</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-2 py-0.5">Excel/PDF</span>
         </div>
       </div>
     );
@@ -136,17 +139,17 @@ function ArchitecturePreview({ title, category }: { title: string; category: str
 
   if (key.includes('recruitment') || key.includes('portal')) {
     return (
-      <div className="mt-2 rounded-xl border border-sky-500/20 bg-white/90 dark:bg-gray-950/75 p-2.5 shadow-sm text-[10px]">
-        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 font-semibold mb-1">
+      <div className="mt-3 rounded-xl border border-sky-500/20 bg-white/90 dark:bg-gray-950/75 p-3 shadow-sm text-xs">
+        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 font-semibold mb-1.5">
           <span>4 Integrated Portals</span>
-          <span className="text-sky-700 dark:text-sky-300">5 Locales</span>
+          <span className="text-sky-700 dark:text-sky-300 text-[11px]">5 Locales</span>
         </div>
-        <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
-          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Candidate</span>
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+          <span className="rounded bg-black/5 dark:bg-white/10 px-2 py-0.5">Candidate</span>
           <span>+</span>
-          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Employer</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-2 py-0.5">Employer</span>
           <span>→</span>
-          <span className="rounded bg-black/5 dark:bg-white/10 px-1.5 py-0.5">Deno/Hono + RLS</span>
+          <span className="rounded bg-black/5 dark:bg-white/10 px-2 py-0.5">Deno/Hono + RLS</span>
         </div>
       </div>
     );
@@ -155,7 +158,7 @@ function ArchitecturePreview({ title, category }: { title: string; category: str
   return null;
 }
 
-function ProjectVisualIcon({ title, category }: { title: string; category: string }) {
+export function ProjectVisualIcon({ title, category }: { title: string; category: string }) {
   const haystack = `${title} ${category}`.toLowerCase();
   const cls = 'w-5 h-5';
   if (haystack.includes('map') || haystack.includes('mall') || haystack.includes('tenant')) {
@@ -170,7 +173,13 @@ function ProjectVisualIcon({ title, category }: { title: string; category: strin
   if (haystack.includes('recruitment') || haystack.includes('portal') || haystack.includes('global')) {
     return <FiGlobe className={cls} aria-hidden="true" />;
   }
-  if (haystack.includes('ocr') || haystack.includes('certification') || haystack.includes('exam') || haystack.includes('pension') || haystack.includes('financial claims')) {
+  if (
+    haystack.includes('ocr') ||
+    haystack.includes('certification') ||
+    haystack.includes('exam') ||
+    haystack.includes('pension') ||
+    haystack.includes('financial claims')
+  ) {
     return <FiShield className={cls} aria-hidden="true" />;
   }
   if (haystack.includes('3d') || haystack.includes('portfolio')) {
@@ -258,7 +267,7 @@ export function ProjectActionLinks({
         ))}
 
       {!hasLink && hasRepo && ctaLabel.trim() && (
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 px-3 py-1.5 text-xs font-medium">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 px-3.5 py-1.5 text-xs font-medium">
           <BsLockFill className="text-[11px] text-gray-500 dark:text-gray-400" />
           {ctaLabel.trim()}
         </span>
@@ -280,111 +289,86 @@ export default function Project({
   role = '',
   clientLabel = '',
   description,
-  metrics = [],
-  highlights = [],
   tags,
   imageUrl,
   linkUrl,
   repoUrl = '',
   ctaLabel = '',
   isFeatured = false,
-  isSpotlight = false,
   onSelectDetails,
 }: ProjectProps) {
   const hasLink = Boolean(linkUrl && linkUrl.trim());
   const hasRepo = Boolean(repoUrl && repoUrl.trim());
-  const visibleMetrics = (metrics.length > 0 ? metrics : tags.slice(0, 3)).slice(0, 3);
-  const visibleHighlights = highlights.slice(0, isSpotlight ? 3 : 2);
-  const visibleTags = tags.slice(0, isSpotlight ? 8 : 6);
+  const visibleTags = tags.slice(0, 3);
   const extraTagCount = Math.max(0, tags.length - visibleTags.length);
-  const hasMoreDetails =
-    highlights.length > visibleHighlights.length || extraTagCount > 0 || description.length > 160;
-  const spotlightBorderClass = isSpotlight
-    ? 'border-b md:border-b-0 md:border-r border-black/5 dark:border-white/10'
-    : 'border-b border-black/5 dark:border-white/10';
-  const imageHeaderHeightClass = isSpotlight
-    ? 'h-56 sm:h-60 md:h-full md:min-h-[19rem]'
-    : 'h-56 sm:h-60';
-  const blueprintHeaderHeightClass = isSpotlight
-    ? 'min-h-[14rem] sm:h-60 md:h-full md:min-h-[19rem]'
-    : 'min-h-[14rem] sm:h-60';
+
+  const availabilityLabel = hasLink
+    ? linkUrl.startsWith('/')
+      ? 'Interactive Demo'
+      : ctaLabel.trim() || 'Live Demo'
+    : hasRepo
+      ? 'Case Study'
+      : 'NDA Project';
 
   return (
-    <article
+    <button
+      type="button"
+      onClick={onSelectDetails}
+      aria-label={`View full details for ${title}`}
       className={[
-        'group flex flex-col h-full w-full min-w-0 rounded-2xl',
+        'group flex flex-col h-full w-full min-w-0 text-left rounded-2xl',
         'border border-black/10 dark:border-white/[0.12]',
         'bg-white/95 dark:bg-white/[0.06] backdrop-blur-md',
-        'shadow-sm hover:shadow-xl hover:border-black/20 dark:hover:border-white/25 transition-all duration-300 overflow-hidden',
-        isSpotlight ? 'md:grid md:grid-cols-[1.08fr_1fr]' : '',
+        'shadow-sm hover:shadow-xl hover:-translate-y-0.5 hover:border-black/20 dark:hover:border-white/25',
+        'focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-950',
+        'transition-all duration-300 overflow-hidden cursor-pointer',
       ].join(' ')}
     >
-      {/* Top / Left Visual: Screenshot OR Architectural Production Showcase */}
+      {/* Compact Header Preview */}
       {imageUrl ? (
-        <div
-          className={[
-            'relative w-full overflow-hidden bg-gray-100 dark:bg-gray-900',
-            imageHeaderHeightClass,
-            spotlightBorderClass,
-          ].join(' ')}
-        >
+        <div className="relative w-full h-40 sm:h-44 overflow-hidden bg-gray-100 dark:bg-gray-900 border-b border-black/5 dark:border-white/10">
           <Image
             src={imageUrl}
             alt={title}
             fill
-            sizes={isSpotlight ? '(max-width: 768px) 100vw, 55vw' : '(max-width: 768px) 100vw, 50vw'}
+            sizes="(max-width: 640px) 84vw, (max-width: 1024px) 50vw, 33vw"
             unoptimized={isUnoptimizedImage(imageUrl)}
-            className="object-cover object-top group-hover:scale-[1.03] transition-transform duration-500"
-            quality={90}
+            className="object-cover object-top group-hover:scale-[1.04] transition-transform duration-500"
+            quality={85}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-gray-950/75 via-gray-950/15 to-gray-950/35 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-gray-950/65 via-gray-950/10 to-gray-950/30 pointer-events-none" />
 
-          {/* Top Floating Badges */}
           <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               {category && (
-                <span className="inline-flex items-center rounded-full bg-gray-950/80 text-white backdrop-blur px-2.5 py-0.5 text-[11px] font-semibold tracking-wide">
+                <span className="inline-flex items-center rounded-full bg-gray-950/80 text-white backdrop-blur px-2.5 py-0.5 text-[11px] font-semibold">
                   {category}
                 </span>
               )}
               {isFeatured && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 text-gray-950 px-2.5 py-0.5 text-[11px] font-bold shadow-sm">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 text-gray-950 px-2 py-0.5 text-[11px] font-bold shadow-sm">
                   <BsStars className="text-[10px]" />
                   Featured
                 </span>
               )}
             </div>
-            {clientLabel && (
-              <span className="hidden sm:inline-flex items-center rounded-full bg-white/90 text-gray-900 px-2.5 py-0.5 text-[11px] font-medium truncate max-w-[13rem] shadow-sm">
-                {clientLabel}
-              </span>
-            )}
           </div>
 
-          {/* Bottom Metric Pills over Screenshot */}
-          {visibleMetrics.length > 0 && (
-            <div className="absolute bottom-3 left-3 right-3 flex flex-wrap gap-1.5">
-              {visibleMetrics.map((metric) => (
-                <span
-                  key={metric}
-                  className="inline-flex items-center rounded-lg bg-gray-950/75 text-white/95 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[11px] font-medium"
-                >
-                  {metric}
-                </span>
-              ))}
+          {clientLabel && (
+            <div className="absolute bottom-2.5 left-3 right-3">
+              <span className="inline-flex items-center rounded-full bg-gray-950/75 text-white/95 backdrop-blur px-2.5 py-0.5 text-[11px] font-medium truncate max-w-full">
+                {clientLabel}
+              </span>
             </div>
           )}
         </div>
       ) : (
         <div
           className={[
-            'relative flex flex-col justify-between p-5 overflow-hidden bg-gradient-to-br',
+            'relative h-40 sm:h-44 w-full flex flex-col justify-between p-4 overflow-hidden bg-gradient-to-br border-b border-black/5 dark:border-white/10',
             getProjectAccentGradient(category),
-            blueprintHeaderHeightClass,
-            spotlightBorderClass,
           ].join(' ')}
         >
-          {/* Subtle Architectural Dot Pattern (faded toward upper-right so text stays crisp) */}
           <div
             className="absolute inset-0 text-slate-900/[0.07] dark:text-white/[0.11] pointer-events-none"
             style={{
@@ -396,108 +380,60 @@ export default function Project({
             aria-hidden="true"
           />
 
-          {/* Top Row */}
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+          <div className="relative z-10 flex items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               {category && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-gray-900 text-white dark:bg-white/15 dark:text-white px-2.5 py-0.5 text-[11px] font-semibold">
-                  <FiLayers className="text-[11px]" />
+                  <FiLayers className="text-[10px]" />
                   {category}
                 </span>
               )}
               {isFeatured && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-900 ring-1 ring-inset ring-amber-400/40 dark:bg-amber-400/20 dark:text-amber-200 dark:ring-amber-500/30 px-2.5 py-0.5 text-[11px] font-semibold">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-900 ring-1 ring-inset ring-amber-400/40 dark:bg-amber-400/20 dark:text-amber-200 dark:ring-amber-500/30 px-2 py-0.5 text-[11px] font-semibold">
                   <BsStars className="text-[10px]" />
                   Featured
                 </span>
               )}
             </div>
-            {clientLabel && (
-              <span className="inline-flex items-center rounded-full bg-white/90 text-slate-700 ring-1 ring-inset ring-slate-900/10 dark:bg-white/10 dark:text-white/80 dark:ring-white/15 px-2.5 py-0.5 text-[11px] font-medium truncate max-w-[13rem]">
-                {clientLabel}
-              </span>
-            )}
           </div>
 
-          {/* Center Architectural Emblem + Mini Schematic */}
-          <div className="relative z-10 my-auto pt-3 pb-2">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-slate-900 shadow-sm ring-1 ring-slate-900/10 dark:bg-gray-950/70 dark:text-white dark:ring-white/15">
-                <ProjectVisualIcon title={title} category={category} />
-              </span>
-              <div className="min-w-0">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-white/60">
-                  {hasLink
-                    ? linkUrl.startsWith('/')
-                      ? 'Interactive Live Demo'
-                      : hasRepo && clientLabel.toLowerCase().includes('nda')
-                        ? 'Anonymized Live Demo · Case Study'
-                        : 'Live Full-Stack Build'
-                    : hasRepo
-                      ? 'Clean-Room Case Study · NDA'
-                      : 'Enterprise Architecture · NDA'}
+          <div className="relative z-10 flex items-center gap-3 my-auto">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-slate-900 shadow-sm ring-1 ring-slate-900/10 dark:bg-gray-950/75 dark:text-white dark:ring-white/15 group-hover:scale-105 transition-transform duration-300">
+              <ProjectVisualIcon title={title} category={category} />
+            </span>
+            <div className="min-w-0">
+              {clientLabel && (
+                <div className="text-[11px] font-medium text-slate-600 dark:text-white/65 truncate">
+                  {clientLabel}
                 </div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">
-                  {role || title}
-                </div>
+              )}
+              <div className="text-xs font-semibold text-slate-800 dark:text-white/90 truncate">
+                {role || category}
               </div>
             </div>
-            <ArchitecturePreview title={title} category={category} />
           </div>
-
-          {/* Bottom Metric Pills */}
-          {visibleMetrics.length > 0 && (
-            <div className="relative z-10 flex flex-wrap gap-1.5 pt-1">
-              {visibleMetrics.map((metric) => (
-                <span
-                  key={metric}
-                  className="inline-flex items-center rounded-lg bg-white text-slate-800 ring-1 ring-inset ring-slate-900/10 shadow-sm dark:bg-gray-950/75 dark:text-white/90 dark:backdrop-blur-md dark:ring-white/15 px-2.5 py-1 text-[11px] font-medium"
-                >
-                  {metric}
-                </span>
-              ))}
-            </div>
-          )}
         </div>
       )}
 
-      {/* Body */}
-      <div className="flex flex-col flex-1 p-5 sm:p-6 min-w-0">
-        {imageUrl && clientLabel && (
-          <div className="sm:hidden text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-1">
-            {clientLabel}
-          </div>
-        )}
-
+      {/* Concise Body */}
+      <div className="flex flex-col flex-1 p-4 sm:p-5 min-w-0 w-full">
         {role && (
-          <div className="text-xs font-semibold text-sky-700 dark:text-sky-300 mb-1">
+          <div className="text-[11px] font-semibold text-sky-700 dark:text-sky-300 mb-0.5 truncate">
             {role}
           </div>
         )}
 
-        <h3 className="text-lg sm:text-xl font-bold tracking-tight text-gray-950 dark:text-white leading-snug break-words">
+        <h3 className="text-base sm:text-lg font-bold tracking-tight text-gray-950 dark:text-white leading-snug line-clamp-2">
           {title}
         </h3>
 
-        <p className="mt-2 text-sm text-gray-700 dark:text-gray-300 leading-relaxed line-clamp-3 break-words">
+        <p className="mt-1.5 text-xs sm:text-[13px] text-gray-600 dark:text-gray-300 leading-relaxed line-clamp-2">
           {description}
         </p>
 
-        {/* Key Highlights */}
-        {visibleHighlights.length > 0 && (
-          <ul className="mt-3.5 space-y-1.5 text-xs sm:text-[13px] text-gray-700 dark:text-gray-300">
-            {visibleHighlights.map((point, idx) => (
-              <li key={idx} className="flex items-start gap-2 leading-snug">
-                <BsCheckCircleFill className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400 text-[11px]" />
-                <span>{point}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {/* Tech Tags */}
+        {/* Up to 3 Core Stack Chips */}
         {visibleTags.length > 0 && (
-          <div className="mt-4 mb-5 flex flex-wrap gap-1.5">
+          <div className="mt-3 mb-4 flex flex-wrap gap-1.5">
             {visibleTags.map((tag, index) => (
               <span
                 key={index}
@@ -507,32 +443,31 @@ export default function Project({
               </span>
             ))}
             {extraTagCount > 0 && (
-              <button
-                type="button"
-                onClick={onSelectDetails}
-                className="rounded-full bg-black/[0.06] dark:bg-white/15 px-2.5 py-0.5 text-[11px] font-medium text-gray-600 dark:text-gray-300 hover:bg-black/10 transition"
-              >
+              <span className="rounded-full bg-black/[0.04] dark:bg-white/[0.08] px-2 py-0.5 text-[11px] font-medium text-gray-500 dark:text-gray-400">
                 +{extraTagCount}
-              </button>
+              </span>
             )}
           </div>
         )}
 
-        {/* Footer Actions */}
-        <div className="mt-auto pt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-black/5 dark:border-white/10">
-          <ProjectActionLinks linkUrl={linkUrl} repoUrl={repoUrl} ctaLabel={ctaLabel} size="sm" />
-
-          {onSelectDetails && (hasMoreDetails || highlights.length > 0) && (
-            <button
-              type="button"
-              onClick={onSelectDetails}
-              className="inline-flex items-center justify-center rounded-full px-3.5 py-2 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 ring-1 ring-inset ring-black/10 dark:ring-white/15 transition"
-            >
-              View Details
-            </button>
-          )}
+        {/* Simple Footer Prompt */}
+        <div className="mt-auto pt-3 flex items-center justify-between gap-2 border-t border-black/5 dark:border-white/10 text-xs">
+          <span className="inline-flex items-center gap-1.5 font-medium text-gray-500 dark:text-gray-400 truncate">
+            {hasLink ? (
+              <BsArrowUpRight className="text-[11px] text-sky-600 dark:text-sky-400 shrink-0" />
+            ) : hasRepo ? (
+              <BsGithub className="text-[11px] text-gray-600 dark:text-gray-300 shrink-0" />
+            ) : (
+              <BsLockFill className="text-[10px] text-gray-400 shrink-0" />
+            )}
+            <span className="truncate">{availabilityLabel}</span>
+          </span>
+          <span className="inline-flex items-center gap-1 font-semibold text-gray-900 dark:text-white shrink-0">
+            Details
+            <BsArrowRight className="text-xs group-hover:translate-x-1 transition-transform" />
+          </span>
         </div>
       </div>
-    </article>
+    </button>
   );
 }
