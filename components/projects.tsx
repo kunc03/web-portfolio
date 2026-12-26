@@ -30,6 +30,8 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
 
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
+  const modalBodyRef = useRef<HTMLDivElement>(null);
+  const isModalOpen = Boolean(activeProject);
 
   const categories = useMemo(() => {
     const unique = Array.from(new Set(projects.map((p) => (p.category || 'Featured').trim()).filter(Boolean)));
@@ -105,9 +107,125 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
   }, [updateScrollState]);
 
   useEffect(() => {
+    if (!isModalOpen) return;
+
+    const html = document.documentElement;
+    const body = document.body;
+    const savedScrollY = window.scrollY;
+    const hadScrollSmooth = html.classList.contains('!scroll-smooth');
+    const scrollbarWidth = Math.max(0, window.innerWidth - html.clientWidth);
+
+    const prevHtmlOverflow = html.style.overflow;
+    const prevHtmlHeight = html.style.height;
+    const prevHtmlOverscroll = html.style.overscrollBehavior;
+    const prevBodyPosition = body.style.position;
+    const prevBodyTop = body.style.top;
+    const prevBodyLeft = body.style.left;
+    const prevBodyRight = body.style.right;
+    const prevBodyWidth = body.style.width;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyOverscroll = body.style.overscrollBehavior;
+    const prevBodyPaddingRight = body.style.paddingRight;
+
+    html.style.overflow = 'hidden';
+    html.style.height = '100%';
+    html.style.overscrollBehavior = 'none';
+    body.style.position = 'fixed';
+    body.style.top = `-${savedScrollY}px`;
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.width = '100%';
+    body.style.overflow = 'hidden';
+    body.style.overscrollBehavior = 'none';
+    if (scrollbarWidth > 0) {
+      body.style.paddingRight = `${scrollbarWidth}px`;
+    }
+
+    let touchStartY = 0;
+
+    const preventBackgroundWheel = (e: WheelEvent) => {
+      const modalEl = modalBodyRef.current;
+      if (!modalEl || !modalEl.contains(e.target as Node)) {
+        e.preventDefault();
+        return;
+      }
+
+      const { scrollTop, scrollHeight, clientHeight } = modalEl;
+      const canScroll = scrollHeight > clientHeight + 1;
+      if (!canScroll) {
+        e.preventDefault();
+        return;
+      }
+
+      if ((e.deltaY < 0 && scrollTop <= 0) || (e.deltaY > 0 && scrollTop + clientHeight >= scrollHeight - 1)) {
+        e.preventDefault();
+      }
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 1) {
+        touchStartY = e.touches[0]!.clientY;
+      }
+    };
+
+    const preventBackgroundTouchMove = (e: TouchEvent) => {
+      const modalEl = modalBodyRef.current;
+      if (!modalEl || !modalEl.contains(e.target as Node) || e.touches.length !== 1) {
+        e.preventDefault();
+        return;
+      }
+
+      const { scrollTop, scrollHeight, clientHeight } = modalEl;
+      const canScroll = scrollHeight > clientHeight + 1;
+      if (!canScroll) {
+        e.preventDefault();
+        return;
+      }
+
+      const currentY = e.touches[0]!.clientY;
+      const deltaY = touchStartY - currentY;
+      if ((deltaY < 0 && scrollTop <= 0) || (deltaY > 0 && scrollTop + clientHeight >= scrollHeight - 1)) {
+        e.preventDefault();
+      }
+    };
+
+    document.addEventListener('wheel', preventBackgroundWheel, { passive: false });
+    document.addEventListener('touchstart', onTouchStart, { passive: true });
+    document.addEventListener('touchmove', preventBackgroundTouchMove, { passive: false });
+
+    return () => {
+      document.removeEventListener('wheel', preventBackgroundWheel);
+      document.removeEventListener('touchstart', onTouchStart);
+      document.removeEventListener('touchmove', preventBackgroundTouchMove);
+
+      if (hadScrollSmooth) {
+        html.classList.remove('!scroll-smooth');
+      }
+      html.style.overflow = prevHtmlOverflow;
+      html.style.height = prevHtmlHeight;
+      html.style.overscrollBehavior = prevHtmlOverscroll;
+      body.style.position = prevBodyPosition;
+      body.style.top = prevBodyTop;
+      body.style.left = prevBodyLeft;
+      body.style.right = prevBodyRight;
+      body.style.width = prevBodyWidth;
+      body.style.overflow = prevBodyOverflow;
+      body.style.overscrollBehavior = prevBodyOverscroll;
+      body.style.paddingRight = prevBodyPaddingRight;
+
+      window.scrollTo({ top: savedScrollY, left: 0, behavior: 'instant' as ScrollBehavior });
+      if (hadScrollSmooth) {
+        requestAnimationFrame(() => {
+          html.classList.add('!scroll-smooth');
+        });
+      }
+    };
+  }, [isModalOpen]);
+
+  useEffect(() => {
     if (!activeProject) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    modalBodyRef.current?.scrollTo({ top: 0 });
+    modalBodyRef.current?.focus({ preventScroll: true });
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
@@ -120,7 +238,6 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
     }
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [activeProject, prevModalProject, nextModalProject]);
@@ -333,7 +450,7 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setActiveProject(null)}
-            className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-2 sm:p-6"
+            className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-2 sm:p-6 overscroll-none touch-none"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 16 }}
@@ -344,7 +461,7 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
               role="dialog"
               aria-modal="true"
               aria-label={activeProject.title}
-              className="relative flex flex-col w-full max-w-2xl max-h-[90dvh] sm:max-h-[86vh] overflow-hidden rounded-2xl bg-white dark:bg-gray-950 border border-black/10 dark:border-white/15 shadow-2xl"
+              className="relative flex flex-col w-full max-w-2xl max-h-[90dvh] sm:max-h-[86vh] overflow-hidden rounded-2xl bg-white dark:bg-gray-950 border border-black/10 dark:border-white/15 shadow-2xl overscroll-contain touch-auto"
             >
               {/* Close Button */}
               <button
@@ -357,7 +474,11 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
               </button>
 
               {/* Scrollable Content */}
-              <div className="flex-1 overflow-y-auto no-scrollbar">
+              <div
+                ref={modalBodyRef}
+                tabIndex={-1}
+                className="flex-1 overflow-y-auto overscroll-contain no-scrollbar touch-pan-y focus:outline-none"
+              >
                 {activeProject.imageUrl ? (
                   <div className="relative w-full h-48 sm:h-64 bg-gray-100 dark:bg-slate-900/90 border-b border-black/5 dark:border-white/10">
                     <Image
