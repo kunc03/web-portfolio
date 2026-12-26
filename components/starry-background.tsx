@@ -1008,10 +1008,20 @@ const DualSkyBackground: React.FC = () => {
                   ? 1
                   : 1 - (drawY - starFadeStart) / starFadeRange;
 
-            if (horizonFade > 0.01) {
+            // Thin out stars progressively under partial clouds instead of dimming all stars uniformly
+            const starThreshold = (i + 0.5) / stars.length;
+            const individualStarScale =
+              skyState.starVisibility >= 0.99
+                ? 1
+                : skyState.starVisibility <= starThreshold - 0.12
+                  ? 0
+                  : Math.min(1, (skyState.starVisibility - (starThreshold - 0.12)) / 0.12);
+
+            if (horizonFade > 0.01 && individualStarScale > 0.01) {
               const currentOpacity =
                 star.opacity *
                 starMultiplier *
+                individualStarScale *
                 horizonFade *
                 (prefersReducedMotion ? 0.85 : 0.6 + Math.sin(timestamp * star.twinkleSpeed * 0.1) * 0.4);
               const currentHue = (star.hue + (prefersReducedMotion ? 0 : timestamp * 0.03)) % 360;

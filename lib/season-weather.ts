@@ -199,38 +199,44 @@ export function resolveWeatherSkyTarget(
     dayCloudOpacityScale = 1.15;
     nightCloudOpacityScale = 0.85;
     fogIntensity = weather.precipitationMm >= 5 ? 0.28 : 0.18;
-    starVisibility = 0.02;
-    moonAlpha = 0.04;
+    starVisibility = 0;
+    moonAlpha = 0.02;
   } else if (category === 'rain' || weather.isRainingNow) {
     cloudCount = Math.min(9, Math.max(6, Math.round(5 + cloudFrac * 4)));
     overcastDim = Math.max(0.65, cloudFrac * 0.9);
     dayCloudOpacityScale = 1.05;
     nightCloudOpacityScale = 0.74;
     fogIntensity = weather.precipitationMm >= 2.5 ? 0.22 : 0.12;
-    starVisibility = 0.06;
-    moonAlpha = 0.08;
+    starVisibility = 0;
+    moonAlpha = 0.03;
   } else if (category === 'fog') {
     cloudCount = Math.min(8, Math.max(5, Math.round(4 + cloudFrac * 4)));
     overcastDim = Math.max(0.45, cloudFrac * 0.7);
     dayCloudOpacityScale = 0.88;
     nightCloudOpacityScale = 0.52;
     fogIntensity = 0.85;
-    starVisibility = 0.15;
-    moonAlpha = 0.18;
+    starVisibility = 0;
+    moonAlpha = 0.08;
   } else if (category === 'cloudy') {
     cloudCount = Math.min(9, Math.max(6, Math.round(5 + cloudFrac * 4)));
     overcastDim = Math.max(0.5, cloudFrac * 0.85);
     dayCloudOpacityScale = 0.96 + cloudFrac * 0.16;
     nightCloudOpacityScale = 0.62 + cloudFrac * 0.2;
     fogIntensity = weather.cloudCoverPct >= 95 && windKmh < 8 ? 0.12 : 0;
-    starVisibility = Math.max(0.12, Number((1 - cloudFrac * 0.89).toFixed(2)));
-    moonAlpha = Math.max(0.08, Number((0.92 - cloudFrac * 0.9).toFixed(2)));
+    starVisibility =
+      weather.cloudCoverPct >= 80 || weather.conditionLabel === 'Overcast'
+        ? 0
+        : Math.max(0, Number(((0.8 - cloudFrac) * 0.55).toFixed(2)));
+    moonAlpha =
+      weather.cloudCoverPct >= 80 || weather.conditionLabel === 'Overcast'
+        ? Math.max(0.04, Number((0.28 - cloudFrac * 0.24).toFixed(2)))
+        : Math.max(0.08, Number((0.65 - cloudFrac * 0.65).toFixed(2)));
   } else if (category === 'partly_cloudy') {
     cloudCount = Math.min(6, Math.max(3, Math.round(2 + cloudFrac * 4)));
     overcastDim = cloudFrac * 0.25;
     dayCloudOpacityScale = 0.78 + cloudFrac * 0.22;
     nightCloudOpacityScale = 0.38 + cloudFrac * 0.22;
-    starVisibility = Math.max(0.35, Number((1 - cloudFrac * 0.85).toFixed(2)));
+    starVisibility = Math.max(0.25, Number((1 - cloudFrac * 0.85).toFixed(2)));
     moonAlpha = Math.max(0.3, Number((0.92 - cloudFrac * 0.55).toFixed(2)));
   } else {
     cloudCount = Math.min(2, Math.max(0, Math.round(cloudFrac * 2)));
