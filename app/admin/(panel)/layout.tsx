@@ -12,6 +12,7 @@ const NAV_ITEMS = [
   { href: '/admin/projects', label: 'Projects' },
   { href: '/admin/skills', label: 'Skills' },
   { href: '/admin/experiences', label: 'Experiences' },
+  { href: '/admin/season', label: 'Season' },
 ] as const;
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

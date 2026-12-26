@@ -2,17 +2,40 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Bird from './bird';
-
-interface Star {
-  x: number;
-  y: number;
-  size: number;
-  speedX: number;
-  speedY: number;
-  opacity: number;
-  hue: number;
-  twinkleSpeed: number;
-}
+import { useSeasonInfo } from '@/context/season-context';
+import {
+  computeCloudPalette,
+  createVolumetricCloudCache,
+  ensureVolumetricCloudSprites,
+  type VolumetricCloudCache,
+} from '@/lib/cloud-sprites';
+import { getWibHourFloat, SEASON_VISUALS, type RgbTuple, type SeasonKey } from '@/lib/season-presets';
+import { resolveWeatherSkyTarget, type LiveWeatherData } from '@/lib/season-weather';
+import {
+  computeMoonPosition,
+  createClouds,
+  createFireflies,
+  createFooterGrassBlades,
+  createFooterMotes,
+  createFooterWindGusts,
+  createInitialSkyState,
+  createRainDrops,
+  createStars,
+  lerp,
+  mixRgb,
+  rgbCss,
+  stepSkyState,
+  type CloudEntity,
+  type FireflyParticle,
+  type FooterGrassBlade,
+  type FooterMote,
+  type FooterWindGust,
+  type RainDrop,
+  type RainRipple,
+  type RainSplash,
+  type ShootingStar,
+  type StarParticle,
+} from '@/lib/sky-renderer';
 
 interface BirdData {
   id: string;
@@ -22,37 +45,52 @@ interface BirdData {
   size: number;
 }
 
-interface Cloud {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  speedX: number;
-  opacity: number;
-  minOffsetX: number;
-  maxOffsetX: number;
-  minOffsetY: number;
-  maxOffsetY: number;
-  puffs: { offsetX: number; offsetY: number; rx: number; ry: number }[];
-}
+function createCrescentMoonSprite(): HTMLCanvasElement {
+  const size = 96;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const cctx = c.getContext('2d');
+  if (!cctx) return c;
 
-interface ShootingStar {
-  x: number;
-  y: number;
-  size: number;
-  speed: number;
-  angle: number;
-  opacity: number;
-  trailLength: number;
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = 18;
+
+  cctx.save();
+  cctx.fillStyle = 'rgba(241, 247, 255, 0.96)';
+  cctx.shadowColor = 'rgba(224, 242, 254, 0.55)';
+  cctx.shadowBlur = 10;
+  cctx.beginPath();
+  cctx.arc(cx, cy, r, 0, Math.PI * 2);
+  cctx.fill();
+  cctx.restore();
+
+  // Carve smooth shadow phase to create an unmistakable serene crescent moon
+  cctx.globalCompositeOperation = 'destination-out';
+  cctx.beginPath();
+  cctx.arc(cx + r * 0.48, cy - r * 0.22, r * 0.88, 0, Math.PI * 2);
+  cctx.fill();
+
+  return c;
 }
 
 const DualSkyBackground: React.FC = () => {
+  const { season, liveWeather } = useSeasonInfo();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDark, setIsDark] = useState(true);
   const isDarkRef = useRef(true);
+  const seasonRef = useRef<SeasonKey>(season);
+  const liveWeatherRef = useRef<LiveWeatherData | null>(liveWeather ?? null);
   const [birds, setBirds] = useState<BirdData[]>([]);
   const birdsCountRef = useRef(0);
   const redrawRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    seasonRef.current = season;
+    liveWeatherRef.current = liveWeather ?? null;
+    redrawRef.current?.();
+  }, [season, liveWeather]);
 
   useEffect(() => {
     birdsCountRef.current = birds.length;
@@ -84,9 +122,19 @@ const DualSkyBackground: React.FC = () => {
     if (!ctx) return;
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let stars: Star[] = [];
-    let clouds: Cloud[] = [];
+    let stars: StarParticle[] = [];
+    let clouds: CloudEntity[] = [];
+    let cloudCache: VolumetricCloudCache | null = null;
+    let moonSprite: HTMLCanvasElement | null = null;
     let shootingStars: ShootingStar[] = [];
+    let rainDrops: RainDrop[] = [];
+    let rainRipples: RainRipple[] = [];
+    let rainSplashes: RainSplash[] = [];
+    let fireflies: FireflyParticle[] = [];
+    let footerGrass: FooterGrassBlade[] = [];
+    let footerMotes: FooterMote[] = [];
+    let footerWindGusts: FooterWindGust[] = [];
+
     let animationFrameId = 0;
     let scrollY = window.scrollY;
     let isTabVisible = !document.hidden;
@@ -94,15 +142,27 @@ const DualSkyBackground: React.FC = () => {
     let prevWidth = 0;
     let prevHeight = 0;
     let lastTimestamp: number | null = null;
+    let cloudFlash = 0;
+    let flashNormX = 0.5;
+    let flashNormY = 0.18;
+    const initialPreset = SEASON_VISUALS[seasonRef.current];
+    const initialWeatherTarget = resolveWeatherSkyTarget(initialPreset, seasonRef.current, liveWeatherRef.current);
+    let footerEl: HTMLElement | null = null;
+    let contactEl: HTMLElement | null = null;
+    let waterFillRatio = initialWeatherTarget.rainIntensity > 0.35 ? 0.78 : 0;
 
     const initialDark = document.documentElement.classList.contains('dark');
     isDarkRef.current = initialDark;
     let nightFactor = initialDark ? 1 : 0;
     let dayFactor = initialDark ? 0 : 1;
 
+    const skyState = createInitialSkyState(initialPreset);
+    skyState.cloudCount = initialWeatherTarget.cloudCount;
+    skyState.rainIntensity = initialWeatherTarget.rainIntensity;
+
     const spawnShootingStar = () => {
-      const startX = Math.random() * canvas.width * 1.5;
-      const startY = Math.random() * canvas.height * 0.5;
+      const startX = Math.random() * canvas.width * 1.4;
+      const startY = Math.random() * canvas.height * 0.34;
       const size = Math.random() * 2 + 1;
       shootingStars.push({
         x: startX,
@@ -134,88 +194,652 @@ const DualSkyBackground: React.FC = () => {
     };
 
     const initElements = () => {
-      stars = [];
-      const starCount = Math.min(160, Math.max(40, Math.floor((canvas.width * canvas.height) / 10000)));
-      for (let i = 0; i < starCount; i++) {
-        stars.push({
-          x: Math.random() * canvas.width,
-          y: Math.random() * canvas.height,
-          size: Math.random() * 1.8 + 0.5,
-          speedX: (Math.random() - 0.5) * 0.08,
-          speedY: (Math.random() - 0.5) * 0.08,
-          opacity: Math.random() * 0.7 + 0.3,
-          hue: Math.random() * 360,
-          twinkleSpeed: Math.random() * 0.015 + 0.008,
-        });
+      const initialClouds = resolveWeatherSkyTarget(
+        SEASON_VISUALS[seasonRef.current],
+        seasonRef.current,
+        liveWeatherRef.current
+      ).cloudCount;
+      if (!cloudCache) {
+        cloudCache = createVolumetricCloudCache();
+      }
+      if (!moonSprite) {
+        moonSprite = createCrescentMoonSprite();
+      }
+      stars = createStars(canvas.width, canvas.height);
+      clouds = createClouds(canvas.width, canvas.height, 9, initialClouds);
+      rainDrops = createRainDrops(canvas.width, canvas.height);
+      rainRipples = [];
+      rainSplashes = [];
+      fireflies = createFireflies(canvas.width);
+      footerGrass = createFooterGrassBlades(canvas.width);
+      footerMotes = createFooterMotes();
+      footerWindGusts = createFooterWindGusts(canvas.width);
+    };
+
+    const drawUnifiedCloud = (
+      cloud: CloudEntity,
+      scrollOffset: number,
+      sprites: HTMLCanvasElement[],
+      horizonCeilingY: number
+    ) => {
+      if (cloud.visibility < 0.01) return;
+      const sprite = sprites[cloud.variant % Math.max(1, sprites.length)];
+      if (!sprite) return;
+
+      const parallaxOffset = scrollOffset * (0.016 + cloud.depth * 0.036);
+      const skySpanY = Math.max(260, canvas.height * 0.54);
+      let drawY = (cloud.y - parallaxOffset) % skySpanY;
+      if (drawY < 0) drawY += skySpanY;
+      drawY -= cloud.height * 0.14;
+
+      // Atmospheric perspective: dissolve lower clouds cleanly before horizon / footer ground
+      const cloudBottom = drawY + cloud.height;
+      const fadeStart = horizonCeilingY - 96;
+      const fadeEnd = horizonCeilingY + 12;
+      const horizonFade =
+        cloudBottom <= fadeStart
+          ? 1
+          : cloudBottom >= fadeEnd
+            ? 0
+            : Math.max(0, 1 - (cloudBottom - fadeStart) / (fadeEnd - fadeStart));
+      if (horizonFade < 0.01) return;
+
+      const dayScale = skyState.dayCloudOpacityScale * 1.02;
+      const nightScale = skyState.nightCloudOpacityScale * 0.82;
+      const opacityScale = lerp(dayScale, nightScale, nightFactor);
+      const cloudOpacity = Math.min(0.92, cloud.opacity * opacityScale * cloud.visibility * horizonFade);
+      if (cloudOpacity < 0.01) return;
+
+      const centerX = cloud.x + cloud.width * 0.5;
+      const centerY = drawY + cloud.height * 0.5;
+
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      if (cloud.flipX) ctx.scale(-1, 1);
+
+      ctx.globalAlpha = cloudOpacity;
+      ctx.drawImage(sprite, -cloud.width * 0.5, -cloud.height * 0.5, cloud.width, cloud.height);
+
+      // Soft internal volumetric glow during distant rainy lightning flash
+      if (cloudFlash > 0.01 && cloudCache) {
+        const fx = flashNormX * canvas.width;
+        const fy = flashNormY * canvas.height;
+        const maxDist = Math.max(canvas.width, canvas.height) * 0.65;
+        const dx = centerX - fx;
+        const dy = centerY - fy;
+        const distFactor = Math.max(0, 1 - Math.hypot(dx, dy) / maxDist);
+        const localFlash = cloudFlash * (0.25 + 0.75 * distFactor * distFactor) * cloud.visibility;
+
+        if (localFlash > 0.005) {
+          const archetype = cloudCache.archetypes[cloud.variant % cloudCache.archetypes.length];
+          if (archetype) {
+            ctx.globalAlpha = Math.min(0.16, localFlash * 0.085);
+            ctx.drawImage(archetype.bodyMask, -cloud.width * 0.5, -cloud.height * 0.5, cloud.width, cloud.height);
+            ctx.globalAlpha = Math.min(0.28, localFlash * 0.2);
+            ctx.drawImage(archetype.rimMask, -cloud.width * 0.5, -cloud.height * 0.5, cloud.width, cloud.height);
+          }
+        }
       }
 
-      clouds = [];
-      const cloudCount = 6;
-      for (let i = 0; i < cloudCount; i++) {
-        const w = Math.random() * 180 + 140;
-        const h = Math.random() * 90 + 45;
-        const puffs = [];
-        const puffCount = 9;
-        let minOffsetX = Infinity;
-        let maxOffsetX = -Infinity;
-        let minOffsetY = Infinity;
-        let maxOffsetY = -Infinity;
+      ctx.restore();
+    };
 
-        for (let j = 0; j < puffCount; j++) {
-          const offsetX = j * (w / puffCount) + (Math.random() * 16 - 8);
-          const offsetY = Math.random() * (h * 0.4) - h * 0.2;
-          const rx = (Math.random() * 0.3 + 0.45) * (w / 3);
-          const ry = (Math.random() * 0.2 + 0.3) * h;
+    const getFooterWaterGeometry = () => {
+      if (!footerEl || !footerEl.isConnected) {
+        footerEl = document.getElementById('site-footer');
+      }
+      if (!footerEl) {
+        return {
+          inView: false,
+          bottomY: canvas.height + 120,
+          surfaceY: canvas.height + 120,
+          poolHeight: 0,
+        };
+      }
+      const rect = footerEl.getBoundingClientRect();
+      const maxPoolHeight = Math.min(48, Math.max(30, rect.height * 0.48));
+      const poolHeight = maxPoolHeight * waterFillRatio;
+      const surfaceY = rect.bottom - poolHeight;
+      const inView = rect.bottom <= canvas.height + 36 && surfaceY < canvas.height + 24 && rect.bottom > 0;
+      return {
+        inView,
+        bottomY: rect.bottom,
+        surfaceY,
+        poolHeight,
+      };
+    };
 
-          puffs.push({ offsetX, offsetY, rx, ry });
-          minOffsetX = Math.min(minOffsetX, offsetX - rx * 1.15);
-          maxOffsetX = Math.max(maxOffsetX, offsetX + rx * 1.15);
-          minOffsetY = Math.min(minOffsetY, offsetY - ry * 1.15);
-          maxOffsetY = Math.max(maxOffsetY, offsetY + ry * 1.15);
+    const drawPooledWater = (
+      timestamp: number,
+      bottomY: number,
+      surfaceY: number,
+      poolHeight: number
+    ) => {
+      if (poolHeight < 0.8 || surfaceY >= canvas.height + 24 || bottomY <= 0) return;
+
+      const phase = prefersReducedMotion ? 0 : timestamp * 0.0022;
+      const stepX = 16;
+      const ampScale = Math.min(1, poolHeight / 16);
+
+      // Wet shoreline border slightly behind water crest so the puddle sits naturally against the ground
+      const shoreRgb = mixRgb([118, 142, 168], [16, 30, 56], nightFactor);
+      ctx.fillStyle = rgbCss(shoreRgb, lerp(0.24, 0.42, nightFactor));
+      ctx.fillRect(0, surfaceY - 3, canvas.width, 6);
+
+      // Back gentle wave layer
+      const backColor = mixRgb([124, 174, 214], [38, 76, 126], nightFactor);
+      const backAlpha = lerp(0.32, 0.34, nightFactor) + cloudFlash * 0.08;
+      ctx.beginPath();
+      ctx.moveTo(0, bottomY + 6);
+      for (let x = 0; x <= canvas.width + stepX; x += stepX) {
+        const clampedX = Math.min(x, canvas.width);
+        const waveY = surfaceY - 1.5 + Math.sin(clampedX * 0.014 + phase * 0.85) * 2.2 * ampScale;
+        ctx.lineTo(clampedX, waveY);
+      }
+      ctx.lineTo(canvas.width, bottomY + 6);
+      ctx.closePath();
+      ctx.fillStyle = rgbCss(backColor, Math.min(0.55, backAlpha));
+      ctx.fill();
+
+      // Front pooled water body with richer vertical depth gradient
+      const topWaterRgb = mixRgb([134, 186, 228], [50, 108, 170], nightFactor);
+      const bottomWaterRgb = mixRgb([78, 132, 182], [9, 24, 48], nightFactor);
+      const waterGrad = ctx.createLinearGradient(0, surfaceY - 4, 0, bottomY + 6);
+      waterGrad.addColorStop(0, rgbCss(topWaterRgb, lerp(0.38, 0.38, nightFactor) + cloudFlash * 0.09));
+      waterGrad.addColorStop(1, rgbCss(bottomWaterRgb, lerp(0.62, 0.68, nightFactor) + cloudFlash * 0.06));
+
+      ctx.beginPath();
+      ctx.moveTo(0, bottomY + 6);
+      for (let x = 0; x <= canvas.width + stepX; x += stepX) {
+        const clampedX = Math.min(x, canvas.width);
+        const waveY =
+          surfaceY +
+          (Math.sin(clampedX * 0.018 - phase) * 1.7 + Math.cos(clampedX * 0.008 + phase * 0.65) * 1.0) * ampScale;
+        ctx.lineTo(clampedX, waveY);
+      }
+      ctx.lineTo(canvas.width, bottomY + 6);
+      ctx.closePath();
+      ctx.fillStyle = waterGrad;
+      ctx.fill();
+
+      // Natural minimalist stepping stones & small rain lily leaves in the puddle corridor
+      if (poolHeight > 14 && canvas.width > 640) {
+        const lilyRgb = mixRgb([74, 138, 92], [32, 74, 56], nightFactor);
+        const stoneRgb = mixRgb([112, 128, 146], [42, 54, 74], nightFactor);
+        const lilyPositions = [
+          { x: canvas.width * 0.385, rx: 16, ry: 4.5, kind: 'lily' },
+          { x: canvas.width * 0.765, rx: 18, ry: 4.8, kind: 'lily' },
+          { x: canvas.width * 0.84, rx: 14, ry: 4.2, kind: 'stone' },
+        ];
+        for (let i = 0; i < lilyPositions.length; i++) {
+          const item = lilyPositions[i]!;
+          const bob = Math.sin(phase * 0.9 + i * 2.1) * 0.9 * ampScale;
+          const iy = surfaceY + poolHeight * 0.44 + bob;
+          ctx.beginPath();
+          ctx.ellipse(item.x, iy, item.rx, item.ry, 0, 0, Math.PI * 2);
+          ctx.fillStyle = rgbCss(
+            item.kind === 'lily' ? lilyRgb : stoneRgb,
+            lerp(0.55, 0.46, nightFactor)
+          );
+          ctx.fill();
         }
+      }
 
-        clouds.push({
-          x: Math.random() * canvas.width,
-          y: Math.random() * canvas.height,
-          width: w,
-          height: h,
-          speedX: Math.random() * 0.14 + 0.05,
-          opacity: Math.random() * 0.35 + 0.2,
-          minOffsetX,
-          maxOffsetX,
-          minOffsetY,
-          maxOffsetY,
-          puffs,
-        });
+      // Luminous meniscus line along the pooled water crest
+      const crestRgb = mixRgb([255, 255, 255], [186, 230, 253], nightFactor);
+      const crestAlpha = Math.min(0.82, lerp(0.66, 0.42, nightFactor) + cloudFlash * 0.22);
+      ctx.beginPath();
+      for (let x = 0; x <= canvas.width + stepX; x += stepX) {
+        const clampedX = Math.min(x, canvas.width);
+        const waveY =
+          surfaceY +
+          (Math.sin(clampedX * 0.018 - phase) * 1.7 + Math.cos(clampedX * 0.008 + phase * 0.65) * 1.0) * ampScale;
+        if (x === 0) {
+          ctx.moveTo(clampedX, waveY);
+        } else {
+          ctx.lineTo(clampedX, waveY);
+        }
+      }
+      ctx.strokeStyle = rgbCss(crestRgb, crestAlpha);
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+
+      // Subtle reflective shimmer streaks inside the water body
+      if (poolHeight > 12) {
+        const shimmerAlpha = Math.min(0.32, lerp(0.22, 0.14, nightFactor) + cloudFlash * 0.12);
+        ctx.strokeStyle = rgbCss(crestRgb, shimmerAlpha);
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 4; i++) {
+          const bandY = surfaceY + poolHeight * (0.28 + i * 0.18);
+          const span = Math.min(110, canvas.width * 0.14);
+          const offset = ((i * 293 + (prefersReducedMotion ? 0 : timestamp * (0.012 + i * 0.003))) % (canvas.width + span)) - span;
+          ctx.beginPath();
+          ctx.moveTo(offset, bandY);
+          ctx.lineTo(offset + span * (0.55 + (i % 2) * 0.25), bandY);
+          ctx.stroke();
+        }
       }
     };
 
-    const drawCloud = (cloud: Cloud, scrollOffset: number) => {
-      const cloudOpacity = cloud.opacity * dayFactor;
-      if (cloudOpacity < 0.01) return;
+    const drawSeasonalFooterEffects = (dt: number, timestamp: number, bottomY: number) => {
+      if (bottomY <= 0 || bottomY > canvas.height + 54) return;
 
-      const parallaxOffset = scrollOffset * (cloud.width * 0.001);
-      const spanY = canvas.height + cloud.maxOffsetY - cloud.minOffsetY;
-      let drawY = (cloud.y - parallaxOffset + cloud.maxOffsetY) % spanY;
-      if (drawY < 0) drawY += spanY;
-      drawY -= cloud.maxOffsetY;
+      const bloomW = skyState.bloomGroundIntensity;
+      const dryW = skyState.dryGroundIntensity;
+      const windW = skyState.windGroundIntensity;
+      const totalNonRain = bloomW + dryW + windW;
+      if (totalNonRain < 0.01) return;
 
-      // Soft outer halo + bright inner cloud core without expensive shadowBlur
-      ctx.beginPath();
-      ctx.fillStyle = `rgba(255, 255, 255, ${cloudOpacity * 0.35})`;
-      for (const puff of cloud.puffs) {
-        ctx.moveTo(cloud.x + puff.offsetX + puff.rx * 1.15, drawY + puff.offsetY);
-        ctx.ellipse(cloud.x + puff.offsetX, drawY + puff.offsetY, puff.rx * 1.15, puff.ry * 1.15, 0, 0, Math.PI * 2);
+      const t = prefersReducedMotion ? 0 : timestamp;
+
+      // 1. Pancaroba I (bloom): cool mist veil + subtle post-rain damp ground shimmer
+      if (bloomW > 0.01) {
+        const mistHeight = 56;
+        const mistRgb = mixRgb([248, 252, 255], [148, 197, 255], nightFactor);
+        const mistAlpha = lerp(0.32, 0.11, nightFactor) * bloomW;
+        const mistGrad = ctx.createLinearGradient(0, bottomY - mistHeight, 0, bottomY + 4);
+        mistGrad.addColorStop(0, rgbCss(mistRgb, 0));
+        mistGrad.addColorStop(0.55, rgbCss(mistRgb, mistAlpha * 0.45));
+        mistGrad.addColorStop(1, rgbCss(mistRgb, mistAlpha));
+        ctx.fillStyle = mistGrad;
+        ctx.fillRect(0, bottomY - mistHeight, canvas.width, mistHeight + 4);
+
+        const sheenRgb = mixRgb([255, 255, 255], [186, 230, 253], nightFactor);
+        ctx.beginPath();
+        ctx.strokeStyle = rgbCss(sheenRgb, lerp(0.28, 0.14, nightFactor) * bloomW);
+        ctx.lineWidth = 1;
+        ctx.moveTo(0, bottomY - 2);
+        ctx.lineTo(canvas.width, bottomY - 2);
+        ctx.stroke();
       }
-      ctx.fill();
 
-      ctx.beginPath();
-      ctx.fillStyle = `rgba(255, 255, 255, ${cloudOpacity})`;
-      for (const puff of cloud.puffs) {
-        ctx.moveTo(cloud.x + puff.offsetX + puff.rx, drawY + puff.offsetY);
-        ctx.ellipse(cloud.x + puff.offsetX, drawY + puff.offsetY, puff.rx, puff.ry, 0, 0, Math.PI * 2);
+      // 2. Musim Kemarau (dry): warm golden horizon shimmer (Day) / crisp calm night floor (Night)
+      if (dryW > 0.01) {
+        const dryBandH = 48;
+        const dryGlowRgb = mixRgb([251, 191, 36], [100, 116, 139], nightFactor);
+        const dryGlowAlpha = lerp(0.14, 0.08, nightFactor) * dryW;
+        const dryGrad = ctx.createLinearGradient(0, bottomY - dryBandH, 0, bottomY + 4);
+        dryGrad.addColorStop(0, rgbCss(dryGlowRgb, 0));
+        dryGrad.addColorStop(1, rgbCss(dryGlowRgb, dryGlowAlpha));
+        ctx.fillStyle = dryGrad;
+        ctx.fillRect(0, bottomY - dryBandH, canvas.width, dryBandH + 4);
+
+        if (nightFactor < 0.75) {
+          const dayOnly = (1 - nightFactor) * dryW;
+          for (let wave = 0; wave < 2; wave++) {
+            const baseWaveY = bottomY - 11 - wave * 11;
+            ctx.beginPath();
+            ctx.strokeStyle = rgbCss([254, 243, 199], (0.22 - wave * 0.06) * dayOnly);
+            ctx.lineWidth = 1;
+            for (let x = 0; x <= canvas.width + 24; x += 24) {
+              const clampedX = Math.min(x, canvas.width);
+              const shimmerY =
+                baseWaveY + Math.sin(clampedX * 0.015 + t * 0.0028 + wave * 1.8) * 1.4;
+              if (x === 0) ctx.moveTo(clampedX, shimmerY);
+              else ctx.lineTo(clampedX, shimmerY);
+            }
+            ctx.stroke();
+          }
+        }
       }
-      ctx.fill();
+
+      // 3. Pancaroba II (autumn): warm breezy floor glow + wind gust ribbons
+      if (windW > 0.01) {
+        const windBandH = 52;
+        const windFloorRgb = mixRgb([251, 191, 128], [217, 119, 6], nightFactor);
+        const windFloorAlpha = lerp(0.15, 0.08, nightFactor) * windW;
+        const windGrad = ctx.createLinearGradient(0, bottomY - windBandH, 0, bottomY + 4);
+        windGrad.addColorStop(0, rgbCss(windFloorRgb, 0));
+        windGrad.addColorStop(1, rgbCss(windFloorRgb, windFloorAlpha));
+        ctx.fillStyle = windGrad;
+        ctx.fillRect(0, bottomY - windBandH, canvas.width, windBandH + 4);
+
+        const gustRgb = mixRgb([255, 250, 244], [253, 230, 138], nightFactor);
+        for (let i = 0; i < footerWindGusts.length; i++) {
+          const g = footerWindGusts[i]!;
+          const startX = g.xRatio * (canvas.width + g.length * 2) - g.length;
+          const endX = startX + g.length;
+          const baseY = bottomY - g.offsetFromBottom;
+
+          const grad = ctx.createLinearGradient(startX, baseY, endX, baseY);
+          const peakAlpha = g.opacity * windW * lerp(1.0, 0.72, nightFactor);
+          grad.addColorStop(0, rgbCss(gustRgb, 0));
+          grad.addColorStop(0.35, rgbCss(gustRgb, peakAlpha));
+          grad.addColorStop(0.7, rgbCss(gustRgb, peakAlpha * 0.85));
+          grad.addColorStop(1, rgbCss(gustRgb, 0));
+
+          ctx.beginPath();
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.25;
+          ctx.lineCap = 'round';
+          const segs = 12;
+          for (let s = 0; s <= segs; s++) {
+            const frac = s / segs;
+            const gx = startX + frac * g.length;
+            const gy = baseY + Math.sin(frac * Math.PI * 2 + t * 0.004 + g.phase) * g.amplitude;
+            if (s === 0) ctx.moveTo(gx, gy);
+            else ctx.lineTo(gx, gy);
+          }
+          ctx.stroke();
+
+          if (!prefersReducedMotion && dt > 0) {
+            g.xRatio += g.speedX * dt;
+            if (g.xRatio > 1.05) {
+              g.xRatio = -0.05;
+              g.offsetFromBottom = 14 + Math.random() * 40;
+            }
+          }
+        }
+      }
+
+      // 4. Shared low botanical grass / ilalang silhouette along footer bottom edge (strictly below text)
+      const grassWeight = Math.min(1, bloomW + windW + dryW * 0.55);
+      if (grassWeight > 0.01) {
+        const bloomDay: RgbTuple = [62, 138, 88];
+        const bloomNight: RgbTuple = [34, 82, 64];
+        const dryDay: RgbTuple = [172, 148, 86];
+        const dryNight: RgbTuple = [56, 62, 56];
+        const windDay: RgbTuple = [194, 136, 62];
+        const windNight: RgbTuple = [110, 78, 50];
+
+        const activeSum = Math.max(0.001, bloomW + dryW + windW);
+        const targetDay: [number, number, number] = [
+          (bloomDay[0] * bloomW + dryDay[0] * dryW + windDay[0] * windW) / activeSum,
+          (bloomDay[1] * bloomW + dryDay[1] * dryW + windDay[1] * windW) / activeSum,
+          (bloomDay[2] * bloomW + dryDay[2] * dryW + windDay[2] * windW) / activeSum,
+        ];
+        const targetNight: [number, number, number] = [
+          (bloomNight[0] * bloomW + dryNight[0] * dryW + windNight[0] * windW) / activeSum,
+          (bloomNight[1] * bloomW + dryNight[1] * dryW + windNight[1] * windW) / activeSum,
+          (bloomNight[2] * bloomW + dryNight[2] * dryW + windNight[2] * windW) / activeSum,
+        ];
+        const grassRgb = mixRgb(targetDay, targetNight, nightFactor);
+        const grassAlpha = grassWeight * lerp(0.38, 0.34, nightFactor);
+        const dewRgb = mixRgb([255, 255, 255], [186, 230, 253], nightFactor);
+
+        // Cohesive thin turf ground strip anchoring the clumps to bottomY
+        const turfGrad = ctx.createLinearGradient(0, bottomY - 11, 0, bottomY + 4);
+        turfGrad.addColorStop(0, rgbCss(grassRgb, 0));
+        turfGrad.addColorStop(1, rgbCss(grassRgb, grassAlpha * 0.68));
+        ctx.fillStyle = turfGrad;
+        ctx.fillRect(0, bottomY - 11, canvas.width, 15);
+
+        ctx.lineCap = 'round';
+        for (let i = 0; i < footerGrass.length; i++) {
+          const b = footerGrass[i]!;
+          const bx = b.xRatio * canvas.width;
+          const by = bottomY + 3;
+          const heightScale = (bloomW * 1.0 + dryW * 0.66 + windW * 1.2) / activeSum;
+          const h = b.height * heightScale;
+
+          const gustWave = Math.sin(t * 0.0052 - b.xRatio * 10 + b.phase);
+          const gentleSway = Math.sin(t * 0.0019 + b.phase);
+          const swayPx =
+            (bloomW * (gentleSway * 2.2 + b.lean * 9) +
+              dryW * (gentleSway * 1.0 + b.lean * 6) +
+              windW * (10.5 + gustWave * 5.0 + b.lean * 6)) /
+            activeSum;
+
+          const tipX = bx + swayPx;
+          const tipY = by - h;
+          const ctrlX = bx + swayPx * 0.36;
+          const ctrlY = by - h * 0.55;
+
+          // Tapered curved grass blade silhouette (wider root tapering to fine tip)
+          const halfBase = b.width * 0.72;
+          ctx.beginPath();
+          ctx.fillStyle = rgbCss(grassRgb, grassAlpha);
+          ctx.moveTo(bx - halfBase, by);
+          ctx.quadraticCurveTo(ctrlX - halfBase * 0.32, ctrlY, tipX, tipY);
+          ctx.quadraticCurveTo(ctrlX + halfBase * 0.32, ctrlY, bx + halfBase, by);
+          ctx.closePath();
+          ctx.fill();
+
+          if (bloomW > 0.15 && b.hasDew) {
+            const sparkle = prefersReducedMotion ? 0.65 : Math.max(0, Math.sin(t * 0.0032 + b.phase));
+            if (sparkle > 0.15) {
+              ctx.beginPath();
+              ctx.fillStyle = rgbCss(dewRgb, sparkle * bloomW * lerp(0.55, 0.38, nightFactor));
+              ctx.arc(tipX, tipY, 1.1, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+      }
+
+      // 5. Floating ground motes (dew glints in Pancaroba I, golden dust in Kemarau, kapok wisps in Pancaroba II)
+      const moteSum = Math.max(0.001, bloomW + dryW + windW);
+      const moteDayRgb: [number, number, number] = [
+        (240 * bloomW + 251 * dryW + 255 * windW) / moteSum,
+        (253 * bloomW + 191 * dryW + 247 * windW) / moteSum,
+        (244 * bloomW + 36 * dryW + 237 * windW) / moteSum,
+      ];
+      const moteNightRgb: [number, number, number] = [
+        (167 * bloomW + 203 * dryW + 254 * windW) / moteSum,
+        (243 * bloomW + 213 * dryW + 243 * windW) / moteSum,
+        (208 * bloomW + 225 * dryW + 199 * windW) / moteSum,
+      ];
+      const moteRgb = mixRgb(moteDayRgb, moteNightRgb, nightFactor);
+
+      for (let i = 0; i < footerMotes.length; i++) {
+        const m = footerMotes[i]!;
+        const mx = m.xRatio * canvas.width;
+        const my = bottomY - m.offsetFromBottom;
+        const pulse = prefersReducedMotion ? 0.8 : 0.55 + 0.45 * Math.sin(t * 0.0035 + m.phase);
+        const alpha = m.opacity * Math.min(1, totalNonRain) * pulse * lerp(0.95, 0.68, nightFactor);
+
+        ctx.beginPath();
+        ctx.fillStyle = rgbCss(moteRgb, alpha);
+        ctx.arc(mx, my, m.radius * (windW > 0.3 ? 1.15 : 1), 0, Math.PI * 2);
+        ctx.fill();
+
+        if (!prefersReducedMotion && dt > 0) {
+          const horizMult = (bloomW * 0.55 + dryW * 0.45 + windW * 3.8) / moteSum;
+          m.xRatio += m.speedX * horizMult * dt;
+          m.offsetFromBottom += (m.speedY * (dryW > 0.3 ? 0.5 : 0.12) + Math.sin(t * 0.002 + m.phase) * 0.08) * dt;
+
+          if (m.xRatio > 1.03) m.xRatio = -0.02;
+          if (m.offsetFromBottom > 64) {
+            m.offsetFromBottom = 6 + Math.random() * 14;
+            m.xRatio = Math.random();
+          }
+          if (m.offsetFromBottom < 4) m.offsetFromBottom = 56;
+        }
+      }
+    };
+
+    const drawRainLayer = (
+      dt: number,
+      intensity: number,
+      waterGeo: { inView: boolean; bottomY: number; surfaceY: number; poolHeight: number }
+    ) => {
+      if (intensity < 0.01 && rainRipples.length === 0 && rainSplashes.length === 0) return;
+
+      const dayRainRgb: RgbTuple = [74, 110, 148];
+      const nightRainRgb: RgbTuple = [186, 214, 245];
+      const rainRgb = mixRgb(dayRainRgb, nightRainRgb, nightFactor);
+      const alphaScale = lerp(0.95, 0.72, nightFactor) * intensity;
+
+      if (intensity >= 0.01) {
+        ctx.lineWidth = 1.1;
+        ctx.lineCap = 'round';
+
+        for (let i = 0; i < rainDrops.length; i++) {
+          const drop = rainDrops[i]!;
+          ctx.beginPath();
+          ctx.strokeStyle = rgbCss(rainRgb, drop.opacity * alphaScale);
+          ctx.moveTo(drop.x, drop.y);
+          ctx.lineTo(drop.x + drop.speedX * 1.4, drop.y + drop.length);
+          ctx.stroke();
+
+          if (!prefersReducedMotion && dt > 0) {
+            drop.x += drop.speedX * dt;
+            drop.y += drop.speedY * dt;
+
+            const depthBand = Math.min(12, Math.max(4, waterGeo.poolHeight * 0.3));
+            const impactY = waterGeo.surfaceY + 2 + drop.surfaceBias * depthBand;
+
+            if (waterGeo.inView && drop.y >= impactY) {
+              if (impactY >= -10 && impactY <= canvas.height + 6) {
+                const offsetFromBottom = waterGeo.bottomY - impactY;
+                if (rainRipples.length < 28 && Math.random() < 0.42) {
+                  rainRipples.push({
+                    x: drop.x,
+                    offsetFromBottom,
+                    radius: 2,
+                    maxRadius: Math.random() * 9 + 7,
+                    opacity: 0.3 * alphaScale,
+                  });
+                }
+
+                if (rainSplashes.length < 40 && Math.random() < 0.52) {
+                  const dropletCount = Math.random() < 0.5 ? 2 : 3;
+                  for (let s = 0; s < dropletCount; s++) {
+                    rainSplashes.push({
+                      x: drop.x,
+                      offsetFromBottom,
+                      baseOffsetFromBottom: offsetFromBottom - 1,
+                      vx: (Math.random() - 0.5) * 1.8,
+                      vy: -(Math.random() * 1.6 + 1.4),
+                      size: Math.random() * 0.85 + 0.85,
+                      opacity: 0.48 * alphaScale,
+                    });
+                  }
+                }
+
+                waterFillRatio = Math.min(1, waterFillRatio + 0.00022);
+              }
+
+              drop.y = -drop.length - Math.random() * 40;
+              drop.x = Math.random() * (canvas.width + 160) - 40;
+            } else if (drop.y > canvas.height + 24) {
+              // When scrolled above the footer, drops fall cleanly past viewport with no mid-air splash
+              drop.y = -drop.length - Math.random() * 40;
+              drop.x = Math.random() * (canvas.width + 160) - 40;
+            }
+          }
+        }
+      }
+
+      if (!prefersReducedMotion) {
+        for (let i = rainRipples.length - 1; i >= 0; i--) {
+          const ripple = rainRipples[i]!;
+          const drawY = waterGeo.bottomY - ripple.offsetFromBottom;
+          if (drawY >= -16 && drawY <= canvas.height + 16) {
+            ctx.beginPath();
+            ctx.strokeStyle = rgbCss(rainRgb, ripple.opacity);
+            ctx.lineWidth = 0.95;
+            ctx.ellipse(ripple.x, drawY, ripple.radius, ripple.radius * 0.28, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          if (dt > 0) {
+            ripple.radius += 0.38 * dt;
+            ripple.opacity -= 0.013 * dt;
+            if (ripple.opacity <= 0.01 || ripple.radius >= ripple.maxRadius) {
+              rainRipples.splice(i, 1);
+            }
+          }
+        }
+
+        for (let i = rainSplashes.length - 1; i >= 0; i--) {
+          const sp = rainSplashes[i]!;
+          const drawY = waterGeo.bottomY - sp.offsetFromBottom;
+          if (drawY >= -16 && drawY <= canvas.height + 16) {
+            ctx.beginPath();
+            ctx.fillStyle = rgbCss(rainRgb, sp.opacity);
+            ctx.arc(sp.x, drawY, sp.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (dt > 0) {
+            sp.x += sp.vx * dt;
+            sp.offsetFromBottom -= sp.vy * dt;
+            sp.vy += 0.19 * dt;
+            sp.opacity -= 0.018 * dt;
+            if (sp.opacity <= 0.01 || (sp.vy > 0 && sp.offsetFromBottom <= sp.baseOffsetFromBottom)) {
+              rainSplashes.splice(i, 1);
+            }
+          }
+        }
+      }
+    };
+
+    const getFireflyHabitat = () => {
+      if (!footerEl || !footerEl.isConnected) {
+        footerEl = document.getElementById('site-footer');
+      }
+      if (!contactEl || !contactEl.isConnected) {
+        contactEl = document.getElementById('contact');
+      }
+      if (!footerEl && !contactEl) {
+        return { active: false, topY: 0, bottomY: 0, span: 0 };
+      }
+
+      const footerRect = footerEl?.getBoundingClientRect();
+      const contactRect = contactEl?.getBoundingClientRect();
+      const bottomY = (footerRect ? footerRect.bottom : contactRect!.bottom) - 6;
+      const rawTopY = contactRect ? contactRect.top + 18 : bottomY - 220;
+      const topY = Math.max(rawTopY, bottomY - 540);
+      const span = Math.max(120, bottomY - topY);
+      const inView = bottomY >= -24 && topY <= canvas.height + 24;
+
+      return { active: inView, topY, bottomY, span };
+    };
+
+    const drawFirefliesLayer = (dt: number, timestamp: number, intensity: number) => {
+      const visibility = intensity * nightFactor;
+      if (visibility < 0.05) return;
+
+      const habitat = getFireflyHabitat();
+      if (!habitat.active || habitat.span <= 0) return;
+
+      for (let i = 0; i < fireflies.length; i++) {
+        const f = fireflies[i]!;
+        if (!prefersReducedMotion && dt > 0) {
+          f.localX += f.speedX * dt;
+          f.localY += f.speedY * dt;
+          if (f.localX < -28) {
+            f.localX = -28;
+            f.speedX = Math.abs(f.speedX);
+          } else if (f.localX > 28) {
+            f.localX = 28;
+            f.speedX = -Math.abs(f.speedX);
+          }
+          if (f.localY < -16) {
+            f.localY = -16;
+            f.speedY = Math.abs(f.speedY);
+          } else if (f.localY > 16) {
+            f.localY = 16;
+            f.speedY = -Math.abs(f.speedY);
+          }
+        }
+
+        const drawX = f.xRatio * canvas.width + f.localX;
+        const drawY = habitat.bottomY - f.zoneFactorY * habitat.span + f.localY;
+        if (drawY < habitat.topY - 12 || drawY > habitat.bottomY + 4 || drawY < -24 || drawY > canvas.height + 24) {
+          continue;
+        }
+
+        const upperEdgeFade = Math.min(1, Math.max(0, (drawY - habitat.topY) / 48));
+        const pulse = prefersReducedMotion
+          ? 0.75
+          : 0.45 + 0.55 * Math.sin(timestamp * f.pulseSpeed * 0.08 + f.phase);
+        const alpha = f.opacity * visibility * pulse * upperEdgeFade;
+        if (alpha <= 0.01) continue;
+
+        const glowRgb: RgbTuple = f.warm ? [253, 224, 71] : [190, 242, 100];
+
+        ctx.beginPath();
+        ctx.fillStyle = rgbCss(glowRgb, alpha * 0.22);
+        ctx.arc(drawX, drawY, f.radius * 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.fillStyle = rgbCss(glowRgb, alpha);
+        ctx.arc(drawX, drawY, f.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
     };
 
     const renderFrame = (timestamp: number, advance = true) => {
@@ -227,73 +851,183 @@ const DualSkyBackground: React.FC = () => {
         lastTimestamp = timestamp;
       }
 
+      const targetPreset = SEASON_VISUALS[seasonRef.current];
+      const weatherTarget = resolveWeatherSkyTarget(targetPreset, seasonRef.current, liveWeatherRef.current);
       const targetNight = isDarkRef.current ? 1 : 0;
       const targetDay = isDarkRef.current ? 0 : 1;
+
       if (prefersReducedMotion) {
         nightFactor = targetNight;
         dayFactor = targetDay;
+        stepSkyState(skyState, targetPreset, 1, weatherTarget);
       } else if (dt > 0) {
-        const themeStep = Math.min(1, 0.08 * dt);
-        nightFactor += (targetNight - nightFactor) * themeStep;
-        dayFactor += (targetDay - dayFactor) * themeStep;
+        const step = Math.min(1, 0.08 * dt);
+        nightFactor += (targetNight - nightFactor) * step;
+        dayFactor += (targetDay - dayFactor) * step;
+        stepSkyState(skyState, targetPreset, step, weatherTarget);
       }
 
-      if (nightFactor > 0.01) {
-        const nightGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        nightGradient.addColorStop(0, '#0a0a1a');
-        nightGradient.addColorStop(1, '#020205');
-        ctx.globalAlpha = nightFactor;
-        ctx.fillStyle = nightGradient;
+      // Update accumulated seasonal water pool level & resolve footer horizon geometry early
+      if (prefersReducedMotion) {
+        waterFillRatio = weatherTarget.rainIntensity > 0.35 ? 0.78 : 0;
+      } else if (dt > 0) {
+        if (skyState.rainIntensity > 0.35) {
+          waterFillRatio = Math.min(1, Math.max(waterFillRatio, 0.72) + 0.0005 * dt);
+        } else {
+          waterFillRatio = Math.max(0, waterFillRatio - 0.008 * dt);
+        }
+      }
+
+      const waterGeo = getFooterWaterGeometry();
+      const footerApproaching = waterGeo.bottomY > 0 && waterGeo.bottomY <= canvas.height + 160;
+      const starHorizonY = footerApproaching
+        ? Math.min(canvas.height * 0.72, waterGeo.bottomY - 82)
+        : canvas.height * 0.78;
+      const cloudHorizonY = footerApproaching
+        ? Math.min(canvas.height * 0.68, waterGeo.bottomY - 125)
+        : canvas.height * 0.74;
+
+      // Layer 1: Unified Sky Gradient (Day <-> Night + Season)
+      const topRgb = mixRgb(skyState.daySkyTop, skyState.nightSkyTop, nightFactor);
+      const bottomRgb = mixRgb(skyState.daySkyBottom, skyState.nightSkyBottom, nightFactor);
+      const skyGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      skyGradient.addColorStop(0, rgbCss(topRgb));
+      skyGradient.addColorStop(1, rgbCss(bottomRgb));
+      ctx.fillStyle = skyGradient;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Rainy / thunderstorm soft distant lightning glow inside Cumulonimbus / storm sky
+      if (skyState.rainIntensity > 0.4 && weatherTarget.lightningMultiplier > 0 && !prefersReducedMotion && dt > 0) {
+        if (cloudFlash <= 0.02 && Math.random() < 0.0014 * weatherTarget.lightningMultiplier * dt) {
+          cloudFlash = 0.75 + Math.random() * 0.25;
+          const stormCloud = clouds.find(
+            (c) =>
+              c.variant >= 4 &&
+              c.visibility > 0.4 &&
+              c.x + c.width * 0.8 > 0 &&
+              c.x + c.width * 0.2 < canvas.width
+          );
+          if (stormCloud && canvas.width > 0 && canvas.height > 0) {
+            flashNormX = Math.min(0.9, Math.max(0.1, (stormCloud.x + stormCloud.width * 0.5) / canvas.width));
+            flashNormY = Math.min(0.45, Math.max(0.08, (stormCloud.y + stormCloud.height * 0.45) / canvas.height));
+          } else {
+            flashNormX = 0.18 + Math.random() * 0.64;
+            flashNormY = 0.08 + Math.random() * 0.24;
+          }
+        }
+        cloudFlash *= Math.pow(0.89, dt);
+        if (cloudFlash < 0.005) cloudFlash = 0;
+      } else {
+        cloudFlash = 0;
+      }
+
+      if (cloudFlash > 0.01) {
+        const fx = flashNormX * canvas.width;
+        const fy = flashNormY * canvas.height;
+        const flashRadius = Math.max(canvas.width, canvas.height) * 0.78;
+        const peakAlpha = cloudFlash * lerp(0.08, 0.14, nightFactor);
+        const flashGrad = ctx.createRadialGradient(fx, fy, 0, fx, fy, flashRadius);
+        flashGrad.addColorStop(0, `rgba(219, 234, 254, ${peakAlpha.toFixed(3)})`);
+        flashGrad.addColorStop(0.35, `rgba(219, 234, 254, ${(peakAlpha * 0.45).toFixed(3)})`);
+        flashGrad.addColorStop(0.72, `rgba(219, 234, 254, ${(peakAlpha * 0.12).toFixed(3)})`);
+        flashGrad.addColorStop(1, 'rgba(219, 234, 254, 0)');
+        ctx.fillStyle = flashGrad;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
 
-      if (dayFactor > 0.01) {
-        const dayGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        dayGradient.addColorStop(0, '#87CEEB');
-        dayGradient.addColorStop(1, '#E0F7FA');
-        ctx.globalAlpha = dayFactor;
-        ctx.fillStyle = dayGradient;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      }
-
-      ctx.globalAlpha = 1;
-
+      // Layer 2: Wide Atmospheric Moon Glow + Crescent Moon + Stars + Shooting Stars (when Night)
       if (nightFactor > 0.01) {
-        for (const star of stars) {
-          const parallaxOffset = scrollY * (star.size * 0.15);
-          let drawY = (star.y - parallaxOffset) % canvas.height;
-          if (drawY < 0) drawY += canvas.height;
+        const docMaxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const moonPos = computeMoonPosition({
+          width: canvas.width,
+          height: canvas.height,
+          scrollY,
+          maxScrollY: docMaxScroll,
+          timestamp,
+          prefersReducedMotion,
+          wibHourFloat: getWibHourFloat(),
+        });
+        const moonX = moonPos.x;
+        const moonY = moonPos.y;
+        const moonHaloAlpha = nightFactor * skyState.moonAlpha;
+        if (moonHaloAlpha > 0.005) {
+          const moonRadius = Math.max(220, Math.min(canvas.width, canvas.height) * 0.36);
+          const moonGrad = ctx.createRadialGradient(moonX, moonY, 0, moonX, moonY, moonRadius);
+          moonGrad.addColorStop(0, rgbCss(skyState.moonTintRgb, moonHaloAlpha * 0.58));
+          moonGrad.addColorStop(0.24, rgbCss(skyState.moonTintRgb, moonHaloAlpha * 0.32));
+          moonGrad.addColorStop(0.52, rgbCss(skyState.moonTintRgb, moonHaloAlpha * 0.11));
+          moonGrad.addColorStop(0.78, rgbCss(skyState.moonTintRgb, moonHaloAlpha * 0.03));
+          moonGrad.addColorStop(1, rgbCss(skyState.moonTintRgb, 0));
+          ctx.fillStyle = moonGrad;
+          ctx.fillRect(moonX - moonRadius, moonY - moonRadius, moonRadius * 2, moonRadius * 2);
+        }
 
-          const currentOpacity =
-            star.opacity *
-            nightFactor *
-            (prefersReducedMotion ? 0.85 : 0.6 + Math.sin(timestamp * star.twinkleSpeed * 0.1) * 0.4);
-          const currentHue = (star.hue + (prefersReducedMotion ? 0 : timestamp * 0.03)) % 360;
-
-          ctx.beginPath();
-          ctx.arc(star.x, drawY, star.size, 0, Math.PI * 2);
-          ctx.fillStyle = `hsla(${currentHue}, 80%, 90%, ${currentOpacity})`;
-          ctx.fill();
-
-          if (!prefersReducedMotion && dt > 0) {
-            star.x += star.speedX * dt;
-            star.y += star.speedY * dt;
-            if (star.x < 0) star.x = canvas.width;
-            if (star.x > canvas.width) star.x = 0;
-            if (star.y < 0) star.y = canvas.height;
-            if (star.y > canvas.height) star.y = 0;
+        if (moonSprite && skyState.starVisibility > 0.05) {
+          const orbAlpha = nightFactor * Math.min(0.82, 0.22 + skyState.starVisibility * 0.62);
+          if (orbAlpha > 0.02) {
+            ctx.save();
+            ctx.globalAlpha = orbAlpha;
+            ctx.translate(moonX, moonY);
+            ctx.rotate(moonPos.angle);
+            ctx.drawImage(moonSprite, -36, -36, 72, 72);
+            ctx.restore();
           }
         }
 
-        if (!prefersReducedMotion && dt > 0 && nightFactor > 0.8) {
-          if (Math.random() < 0.004 * dt) spawnShootingStar();
+        const starMultiplier = nightFactor * skyState.starVisibility;
+        if (starMultiplier > 0.01) {
+          const starFadeStart = starHorizonY * 0.52;
+          const starFadeRange = Math.max(40, starHorizonY - starFadeStart);
+
+          for (let i = 0; i < stars.length; i++) {
+            const star = stars[i]!;
+            const parallaxOffset = scrollY * (star.size * 0.12);
+            let drawY = (star.y - parallaxOffset) % canvas.height;
+            if (drawY < 0) drawY += canvas.height;
+
+            // Fade stars cleanly into atmospheric horizon haze above the ground / footer
+            const horizonFade =
+              drawY >= starHorizonY
+                ? 0
+                : drawY <= starFadeStart
+                  ? 1
+                  : 1 - (drawY - starFadeStart) / starFadeRange;
+
+            if (horizonFade > 0.01) {
+              const currentOpacity =
+                star.opacity *
+                starMultiplier *
+                horizonFade *
+                (prefersReducedMotion ? 0.85 : 0.6 + Math.sin(timestamp * star.twinkleSpeed * 0.1) * 0.4);
+              const currentHue = (star.hue + (prefersReducedMotion ? 0 : timestamp * 0.03)) % 360;
+
+              ctx.beginPath();
+              ctx.arc(star.x, drawY, star.size, 0, Math.PI * 2);
+              ctx.fillStyle = `hsla(${currentHue}, 80%, 90%, ${currentOpacity})`;
+              ctx.fill();
+            }
+
+            if (!prefersReducedMotion && dt > 0) {
+              star.x += star.speedX * dt;
+              star.y += star.speedY * dt;
+              if (star.x < 0) star.x = canvas.width;
+              if (star.x > canvas.width) star.x = 0;
+              if (star.y < 0) star.y = canvas.height;
+              if (star.y > canvas.height) star.y = 0;
+            }
+          }
+        }
+
+        if (!prefersReducedMotion && dt > 0 && nightFactor > 0.75 && targetPreset.shootingStarRate > 0) {
+          if (Math.random() < targetPreset.shootingStarRate * dt) spawnShootingStar();
           for (let index = shootingStars.length - 1; index >= 0; index--) {
             const ss = shootingStars[index]!;
             const endX = ss.x - Math.cos(ss.angle) * ss.trailLength;
             const endY = ss.y - Math.sin(ss.angle) * ss.trailLength;
 
+            const meteorFade = ss.y >= starHorizonY ? 0 : Math.min(1, (starHorizonY - ss.y) / 90);
             const grad = ctx.createLinearGradient(ss.x, ss.y, endX, endY);
-            grad.addColorStop(0, `rgba(255, 255, 255, ${ss.opacity * nightFactor})`);
+            grad.addColorStop(0, `rgba(255, 255, 255, ${ss.opacity * nightFactor * meteorFade})`);
             grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
 
             ctx.beginPath();
@@ -308,27 +1042,72 @@ const DualSkyBackground: React.FC = () => {
             ss.y += Math.sin(ss.angle) * ss.speed * dt;
             ss.opacity -= 0.015 * dt;
 
-            if (ss.opacity <= 0 || ss.x < -200 || ss.y > canvas.height + 200) {
+            if (ss.opacity <= 0 || ss.x < -200 || ss.y > starHorizonY) {
               shootingStars.splice(index, 1);
             }
           }
         }
       }
 
-      if (dayFactor > 0.01) {
-        for (const cloud of clouds) {
-          drawCloud(cloud, scrollY);
-          if (!prefersReducedMotion && dt > 0) {
-            cloud.x += cloud.speedX * dt;
-            if (cloud.x + cloud.minOffsetX > canvas.width) {
-              cloud.x = -cloud.maxOffsetX - 10;
-            }
-          }
+      // Layer 3: Unified Volumetric Clouds (Always rendered in upper/mid sky, never sinking to grass)
+      const activeCloudLimit = Math.round(skyState.cloudCount);
+      const cloudPalette = computeCloudPalette({
+        dayCloudRgb: skyState.dayCloudRgb,
+        daySkyTop: skyState.daySkyTop,
+        nightCloudRgb: skyState.nightCloudRgb,
+        nightSkyBottom: skyState.nightSkyBottom,
+        nightCloudRimRgb: skyState.nightCloudRimRgb,
+        nightFactor,
+      });
+      const tintedCloudSprites = cloudCache
+        ? ensureVolumetricCloudSprites(cloudCache, cloudPalette)
+        : [];
+
+      for (let i = 0; i < clouds.length; i++) {
+        const cloud = clouds[i]!;
+        const targetVis = i < activeCloudLimit ? 1 : 0;
+        if (prefersReducedMotion) {
+          cloud.visibility = targetVis;
+        } else if (dt > 0) {
+          cloud.visibility = lerp(cloud.visibility, targetVis, Math.min(1, 0.06 * dt));
         }
 
-        if (advance && !prefersReducedMotion && dt > 0 && dayFactor > 0.5 && Math.random() < 0.0025 * dt) {
-          spawnBird();
+        if (cloud.depth < 0.65) {
+          drawUnifiedCloud(cloud, scrollY, tintedCloudSprites, cloudHorizonY);
         }
+      }
+
+      for (let i = 0; i < clouds.length; i++) {
+        const cloud = clouds[i]!;
+        if (cloud.depth >= 0.65) {
+          drawUnifiedCloud(cloud, scrollY, tintedCloudSprites, cloudHorizonY);
+        }
+
+        if (!prefersReducedMotion && dt > 0) {
+          cloud.x += cloud.speedX * skyState.cloudSpeedScale * dt;
+          if (cloud.x > canvas.width + 60) {
+            cloud.x = -cloud.width - 60;
+          }
+        }
+      }
+
+      // Layer 4: Seasonal Particles & Dynamic Footer Ground Layer (Rain Pool / Mist & Dew / Heat Glow / Monsoon Wind)
+      drawSeasonalFooterEffects(dt, timestamp, waterGeo.bottomY);
+      drawPooledWater(timestamp, waterGeo.bottomY, waterGeo.surfaceY, waterGeo.poolHeight);
+      drawRainLayer(dt, skyState.rainIntensity, waterGeo);
+      drawFirefliesLayer(dt, timestamp, skyState.fireflyIntensity);
+
+      // Layer 5: Daytime Birds (only Day & non-rainy/non-windy conditions)
+      if (
+        advance &&
+        !prefersReducedMotion &&
+        dt > 0 &&
+        !isDarkRef.current &&
+        dayFactor > 0.5 &&
+        weatherTarget.showBirds &&
+        Math.random() < 0.0025 * dt
+      ) {
+        spawnBird();
       }
     };
 
@@ -344,9 +1123,17 @@ const DualSkyBackground: React.FC = () => {
       } else if (prevWidth > 0 && prevHeight > 0) {
         const scaleX = nextWidth / prevWidth;
         const scaleY = nextHeight / prevHeight;
-        for (const star of stars) {
-          star.x *= scaleX;
-          star.y *= scaleY;
+        for (let i = 0; i < stars.length; i++) {
+          stars[i]!.x *= scaleX;
+          stars[i]!.y *= scaleY;
+        }
+        for (let i = 0; i < clouds.length; i++) {
+          clouds[i]!.x *= scaleX;
+          clouds[i]!.y *= scaleY;
+        }
+        for (let i = 0; i < rainDrops.length; i++) {
+          rainDrops[i]!.x *= scaleX;
+          rainDrops[i]!.y *= scaleY;
         }
       }
 
@@ -384,6 +1171,8 @@ const DualSkyBackground: React.FC = () => {
 
     return () => {
       redrawRef.current = null;
+      cloudCache = null;
+      moonSprite = null;
       window.removeEventListener('resize', resizeCanvas);
       window.removeEventListener('scroll', handleScroll);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
@@ -391,18 +1180,21 @@ const DualSkyBackground: React.FC = () => {
     };
   }, []);
 
+  const hideBirds =
+    isDark || !resolveWeatherSkyTarget(SEASON_VISUALS[season], season, liveWeather).showBirds;
+
   return (
     <>
       <canvas
         ref={canvasRef}
         className="fixed inset-0 -z-20 w-full h-full pointer-events-none transition-opacity duration-1000"
-        style={{ backgroundColor: isDark ? '#020205' : '#E0F7FA' }}
+        style={{ backgroundColor: 'var(--sky-bg-bottom)' }}
       />
       {birds.map((bird) => (
         <Bird
           key={bird.id}
           {...bird}
-          isDark={isDark}
+          hidden={hideBirds}
           onComplete={(id) => setBirds((prev) => prev.filter((b) => b.id !== id))}
         />
       ))}

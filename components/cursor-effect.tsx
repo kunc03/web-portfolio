@@ -2,8 +2,12 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion, useMotionValue, useSpring } from 'framer-motion';
+import { useSeason } from '@/context/season-context';
+import { SEASON_VISUALS } from '@/lib/season-presets';
 
 export default function CursorEffect() {
+  const season = useSeason();
+  const preset = SEASON_VISUALS[season];
   const [isDark, setIsDark] = useState(false);
   const [enabled, setEnabled] = useState(false);
 
@@ -49,6 +53,8 @@ export default function CursorEffect() {
 
   if (!enabled) return null;
 
+  const glowColor = isDark ? preset.cursorNightRgba : preset.cursorDayRgba;
+
   return (
     <motion.div
       className="hidden sm:block pointer-events-none fixed top-0 left-0 z-[9999]"
@@ -60,12 +66,9 @@ export default function CursorEffect() {
       }}
     >
       <div
-        className={`w-[150px] h-[150px] rounded-full transition-colors duration-1000 ${
-          isDark
-            ? 'bg-[radial-gradient(circle,rgba(255,255,255,0.4)_0%,rgba(255,255,255,0)_60%)]'
-            : 'bg-[radial-gradient(circle,rgba(255,210,50,0.5)_0%,rgba(255,255,255,0)_60%)]'
-        }`}
+        className="w-[150px] h-[150px] rounded-full transition-colors duration-1000"
         style={{
+          background: `radial-gradient(circle, ${glowColor} 0%, rgba(255,255,255,0) 60%)`,
           mixBlendMode: isDark ? 'soft-light' : 'multiply',
         }}
       />

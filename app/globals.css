@@ -22,10 +22,27 @@
 
 html {
   --line-color: #e5e7eb;
-  background-color: #e0f7fa;
+  --sky-bg-bottom: #e0f7fa;
+  background-color: var(--sky-bg-bottom);
   color-scheme: light;
   overflow-x: clip;
   max-width: 100%;
+}
+
+html[data-season='rainy'] {
+  --sky-bg-bottom: #e2eaf4;
+}
+
+html[data-season='bloom'] {
+  --sky-bg-bottom: #eef7ff;
+}
+
+html[data-season='dry'] {
+  --sky-bg-bottom: #e0f7fa;
+}
+
+html[data-season='autumn'] {
+  --sky-bg-bottom: #fdf1e0;
 }
 
 body {
@@ -34,18 +51,35 @@ body {
 }
 
 html.dark {
-  background-color: #020205;
+  --sky-bg-bottom: #02040b;
+  background-color: var(--sky-bg-bottom);
   color-scheme: dark;
+}
+
+html.dark[data-season='rainy'] {
+  --sky-bg-bottom: #030711;
+}
+
+html.dark[data-season='bloom'] {
+  --sky-bg-bottom: #040714;
+}
+
+html.dark[data-season='dry'] {
+  --sky-bg-bottom: #02040b;
+}
+
+html.dark[data-season='autumn'] {
+  --sky-bg-bottom: #06040c;
 }
 
 @supports not selector(::-webkit-scrollbar) {
   html {
     scrollbar-width: thin;
-    scrollbar-color: rgba(15, 23, 42, 0.18) #e0f7fa;
+    scrollbar-color: rgba(15, 23, 42, 0.18) var(--sky-bg-bottom);
   }
 
   html.dark {
-    scrollbar-color: rgba(255, 255, 255, 0.14) #020205;
+    scrollbar-color: rgba(255, 255, 255, 0.14) var(--sky-bg-bottom);
   }
 }
 
@@ -59,11 +93,11 @@ html.dark {
 }
 
 html::-webkit-scrollbar-track {
-  background: #e0f7fa;
+  background: var(--sky-bg-bottom);
 }
 
 html.dark::-webkit-scrollbar-track {
-  background: #020205;
+  background: var(--sky-bg-bottom);
 }
 
 ::-webkit-scrollbar-thumb {

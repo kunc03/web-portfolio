@@ -70,7 +70,7 @@ export default function Intro({ home = FALLBACK_HOME }: { home?: HomeContent }) 
         </motion.div>
       </div>
       <motion.h1
-        className="mb-8 sm:mb-10 mt-5 sm:mt-4 px-2 sm:px-4 text-2xl sm:text-4xl font-medium !leading-[1.45] sm:!leading-[1.5] text-gray-900 dark:text-white"
+        className="mb-8 sm:mb-10 mt-5 px-2 sm:px-4 text-2xl sm:text-4xl font-medium !leading-[1.45] sm:!leading-[1.5] text-gray-900 dark:text-white"
         initial={{ opacity: 0, y: 100 }}
         animate={{ opacity: 1, y: 0 }}
       >

@@ -9,7 +9,7 @@ type ViewTransitionDocument = Document & {
   startViewTransition?: (callback: () => void) => { ready: Promise<void> };
 };
 
-export default function ThemeSwitch() {
+export default function ThemeSwitch({ docked = false }: { docked?: boolean }) {
   const [theme, setTheme] = useState<Theme>('light');
 
   const toggleTheme = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -81,7 +81,9 @@ export default function ThemeSwitch() {
     <button
       type="button"
       aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-      className="fixed bottom-5 right-5 sm:bottom-8 sm:right-8 z-50 bg-sky-50 w-[3rem] h-[3rem] bg-opacity-80 backdrop-blur-[0.5rem] border border-white border-opacity-40 shadow-2xl rounded-full flex items-center justify-center hover:scale-[1.15] active:scale-105 transition-all dark:bg-gray-950"
+      className={`${
+        docked ? 'relative shrink-0' : 'fixed bottom-5 right-5 sm:bottom-8 sm:right-8 z-50'
+      } bg-sky-50 w-[3rem] h-[3rem] bg-opacity-80 backdrop-blur-[0.5rem] border border-white border-opacity-40 shadow-2xl rounded-full flex items-center justify-center hover:scale-[1.15] active:scale-105 transition-all dark:bg-gray-950`}
       onClick={toggleTheme}
     >
       {theme === 'light' ? <BsSun className="" /> : <BsMoon />}

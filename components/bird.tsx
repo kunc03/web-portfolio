@@ -6,7 +6,7 @@ import Image from 'next/image';
 
 interface BirdProps {
   id: string;
-  isDark: boolean;
+  hidden: boolean;
   startX: number;
   startY: number;
   speedX: number;
@@ -14,18 +14,18 @@ interface BirdProps {
   onComplete: (id: string) => void;
 }
 
-const Bird: React.FC<BirdProps> = ({ id, isDark, startX, startY, speedX, size, onComplete }) => {
+const Bird: React.FC<BirdProps> = ({ id, hidden, startX, startY, speedX, size, onComplete }) => {
   const isGoingRight = speedX > 0;
-  
+
   // Perspektif: burung kecil lebih transparan (jauh), burung besar lebih pekat (dekat)
   const baseOpacity = size > 45 ? 1 : size > 35 ? 0.7 : 0.4;
-  
+
   return (
     <motion.div
-      initial={{ x: startX, y: startY, opacity: isDark ? 0 : baseOpacity }}
-      animate={{ 
+      initial={{ x: startX, y: startY, opacity: hidden ? 0 : baseOpacity }}
+      animate={{
         x: isGoingRight ? window.innerWidth + 200 : -200,
-        opacity: isDark ? 0 : baseOpacity
+        opacity: hidden ? 0 : baseOpacity,
       }}
       transition={{ 
         x: { duration: Math.abs(window.innerWidth / Math.abs(speedX)) / 58, ease: "linear" },
