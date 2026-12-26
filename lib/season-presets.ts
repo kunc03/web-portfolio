@@ -42,9 +42,10 @@ export interface SeasonVisualPreset {
 export const SEASON_VISUALS: Record<SeasonKey, SeasonVisualPreset> = {
   rainy: {
     key: 'rainy',
-    label: 'Musim Hujan (Monsoon)',
-    periodLabel: 'Des – Feb (WIB)',
-    description: 'Puncak musim hujan tropis: awan Cumulonimbus gelap, hujan, kilat, dan genangan air di footer.',
+    label: 'Rainy Season (Monsoon)',
+    periodLabel: 'Dec – Feb (WIB)',
+    description:
+      'Peak tropical monsoon: dark Cumulonimbus clouds, rainfall, distant lightning, and pooled rainwater in the footer.',
     daySkyTop: [180, 198, 218],
     daySkyBottom: [226, 234, 244],
     nightSkyTop: [9, 15, 29],
@@ -72,9 +73,10 @@ export const SEASON_VISUALS: Record<SeasonKey, SeasonVisualPreset> = {
   },
   bloom: {
     key: 'bloom',
-    label: 'Pancaroba I (Hujan → Kemarau)',
-    periodLabel: 'Mar – Mei (WIB)',
-    description: 'Masa peralihan pasca hujan: langit biru tropis segar, awan Cumulus cerah, burung siang, dan kunang-kunang malam.',
+    label: 'Transition I (Rainy → Dry)',
+    periodLabel: 'Mar – May (WIB)',
+    description:
+      'Post-rain transition: crisp tropical blue sky, bright Cumulus clouds, daytime birds, and night fireflies near Contact & Footer.',
     daySkyTop: [148, 209, 245],
     daySkyBottom: [238, 247, 255],
     nightSkyTop: [13, 18, 42],
@@ -102,9 +104,10 @@ export const SEASON_VISUALS: Record<SeasonKey, SeasonVisualPreset> = {
   },
   dry: {
     key: 'dry',
-    label: 'Musim Kemarau',
-    periodLabel: 'Jun – Agu (WIB)',
-    description: 'Puncak musim kemarau: langit biru terik berawan minimal, burung siang hari, serta bintang jernih & meteor malam.',
+    label: 'Dry Season',
+    periodLabel: 'Jun – Aug (WIB)',
+    description:
+      'Peak dry season: clear sunny skies with light clouds by day, and bright stars with meteor trails at night.',
     daySkyTop: [135, 206, 235],
     daySkyBottom: [224, 247, 250],
     nightSkyTop: [10, 14, 34],
@@ -132,9 +135,10 @@ export const SEASON_VISUALS: Record<SeasonKey, SeasonVisualPreset> = {
   },
   autumn: {
     key: 'autumn',
-    label: 'Pancaroba II (Kemarau → Hujan)',
+    label: 'Transition II (Dry → Rainy)',
     periodLabel: 'Sep – Nov (WIB)',
-    description: 'Masa peralihan menuju musim hujan: langit hangat berangin muson yang berarak cepat di mode Day maupun Night.',
+    description:
+      'Pre-monsoon transition: breezy golden skies and fast-drifting monsoon clouds across both Day and Night modes.',
     daySkyTop: [178, 210, 232],
     daySkyBottom: [253, 241, 224],
     nightSkyTop: [22, 14, 34],
@@ -172,7 +176,7 @@ export function getWibDateInfo(date = new Date()): { month: number; formatted: s
     month: 'numeric',
   }).format(date);
 
-  const formatted = new Intl.DateTimeFormat('id-ID', {
+  const formatted = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Jakarta',
     day: '2-digit',
     month: 'short',

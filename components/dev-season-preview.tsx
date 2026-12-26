@@ -7,9 +7,9 @@ import { SEASON_KEYS, type SeasonKey } from '@/lib/season-presets';
 
 const SHORT_LABELS: Record<SeasonKey, string> = {
   rainy: 'Rainy',
-  bloom: 'Pancaroba I',
+  bloom: 'Transition I',
   dry: 'Dry',
-  autumn: 'Pancaroba II',
+  autumn: 'Transition II',
 };
 
 export default function DevSeasonPreview() {

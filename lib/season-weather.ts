@@ -305,7 +305,7 @@ export function extractCityFromNominatim(payload: {
 
 /**
  * Resolves a human-readable city/regency name from GPS coordinates without requiring API keys.
- * Tries BigDataCloud first and falls back to OpenStreetMap Nominatim, returning `'Lokasi Terkini'` if unavailable.
+ * Tries BigDataCloud first and falls back to OpenStreetMap Nominatim, returning `'Current Location'` if unavailable.
  */
 export async function reverseGeocodeCity(latitude: number, longitude: number): Promise<string> {
   const safeLat = clampCoordinate(latitude, DEFAULT_WEATHER_LATITUDE, -90, 90);
@@ -333,7 +333,7 @@ export async function reverseGeocodeCity(latitude: number, longitude: number): P
   const bdcUrl = new URL('https://api.bigdatacloud.net/data/reverse-geocode-client');
   bdcUrl.searchParams.set('latitude', safeLat.toFixed(4));
   bdcUrl.searchParams.set('longitude', safeLon.toFixed(4));
-  bdcUrl.searchParams.set('localityLanguage', 'id');
+  bdcUrl.searchParams.set('localityLanguage', 'en');
 
   const bdcJson = (await tryFetchJson(bdcUrl.toString())) as {
     city?: string;
@@ -351,7 +351,7 @@ export async function reverseGeocodeCity(latitude: number, longitude: number): P
   nomUrl.searchParams.set('lon', safeLon.toFixed(4));
   nomUrl.searchParams.set('format', 'jsonv2');
   nomUrl.searchParams.set('zoom', '10');
-  nomUrl.searchParams.set('accept-language', 'id');
+  nomUrl.searchParams.set('accept-language', 'en');
 
   const nomJson = (await tryFetchJson(nomUrl.toString(), {
     'User-Agent': 'mypkunc-portfolio-admin/1.0',
@@ -372,5 +372,5 @@ export async function reverseGeocodeCity(latitude: number, longitude: number): P
     if (nomCity) return nomCity;
   }
 
-  return 'Lokasi Terkini';
+  return 'Current Location';
 }

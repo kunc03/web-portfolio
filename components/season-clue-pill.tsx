@@ -147,7 +147,7 @@ export default function SeasonCluePill() {
       const now = new Date();
       setFullDateWib(getWibDateInfo(now).formatted);
       setShortDate(
-        new Intl.DateTimeFormat('id-ID', {
+        new Intl.DateTimeFormat('en-GB', {
           timeZone: 'Asia/Jakarta',
           day: '2-digit',
           month: 'short',
