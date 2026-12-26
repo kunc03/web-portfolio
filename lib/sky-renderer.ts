@@ -121,11 +121,36 @@ export interface InterpolatedSkyState {
   starVisibility: number;
   moonAlpha: number;
   rainIntensity: number;
+  fogIntensity: number;
   fireflyIntensity: number;
   bloomGroundIntensity: number;
   dryGroundIntensity: number;
   windGroundIntensity: number;
+  overcastDim: number;
+  windBoost: number;
 }
+
+export interface SkyWeatherOverrides {
+  cloudCount?: number;
+  cloudSpeedScale?: number;
+  dayCloudOpacityScale?: number;
+  nightCloudOpacityScale?: number;
+  rainIntensity?: number;
+  fogIntensity?: number;
+  starVisibility?: number;
+  moonAlpha?: number;
+  nightFireflies?: boolean;
+  overcastDim?: number;
+  windBoost?: number;
+}
+
+const OVERCAST_DAY_SKY_TOP: RgbTuple = [118, 133, 152];
+const OVERCAST_DAY_SKY_BOTTOM: RgbTuple = [178, 189, 204];
+const OVERCAST_NIGHT_SKY_TOP: RgbTuple = [9, 13, 24];
+const OVERCAST_NIGHT_SKY_BOTTOM: RgbTuple = [21, 29, 46];
+const OVERCAST_DAY_CLOUD: RgbTuple = [216, 223, 232];
+const OVERCAST_NIGHT_CLOUD: RgbTuple = [31, 41, 61];
+const OVERCAST_NIGHT_CLOUD_RIM: RgbTuple = [76, 92, 120];
 
 export function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
@@ -133,7 +158,7 @@ export function lerp(a: number, b: number, t: number): number {
 
 export function lerpRgbToArray(
   current: [number, number, number],
-  target: RgbTuple,
+  target: RgbTuple | [number, number, number],
   t: number
 ): [number, number, number] {
   current[0] = lerp(current[0], target[0], t);
@@ -156,27 +181,117 @@ export function rgbCss(rgb: RgbTuple | [number, number, number], alpha = 1): str
   return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
 }
 
-export function createInitialSkyState(preset: SeasonVisualPreset): InterpolatedSkyState {
+function resolveEffectiveSkyTargets(
+  target: SeasonVisualPreset,
+  weatherOverrides?: SkyWeatherOverrides
+) {
+  const overcastDim = Math.min(1, Math.max(0, weatherOverrides?.overcastDim ?? 0));
+  const rainIntensity = weatherOverrides?.rainIntensity ?? (target.particleMode === 'rain' ? 1 : 0);
+  const fogIntensity = Math.min(1, Math.max(0, weatherOverrides?.fogIntensity ?? 0));
+  const windBoost = Math.min(1, Math.max(0, weatherOverrides?.windBoost ?? 0));
+  const nonRainWeight = rainIntensity > 0.35 ? 0 : 1;
+
+  const daySkyTop =
+    overcastDim > 0
+      ? mixRgb(target.daySkyTop, OVERCAST_DAY_SKY_TOP, overcastDim * 0.78)
+      : target.daySkyTop;
+  const daySkyBottom =
+    overcastDim > 0
+      ? mixRgb(target.daySkyBottom, OVERCAST_DAY_SKY_BOTTOM, overcastDim * 0.78)
+      : target.daySkyBottom;
+  const nightSkyTop =
+    overcastDim > 0
+      ? mixRgb(target.nightSkyTop, OVERCAST_NIGHT_SKY_TOP, overcastDim * 0.72)
+      : target.nightSkyTop;
+  const nightSkyBottom =
+    overcastDim > 0
+      ? mixRgb(target.nightSkyBottom, OVERCAST_NIGHT_SKY_BOTTOM, overcastDim * 0.72)
+      : target.nightSkyBottom;
+  const dayCloudRgb =
+    overcastDim > 0
+      ? mixRgb(target.dayCloudRgb, OVERCAST_DAY_CLOUD, overcastDim * 0.75)
+      : target.dayCloudRgb;
+  const nightCloudRgb =
+    overcastDim > 0
+      ? mixRgb(target.nightCloudRgb, OVERCAST_NIGHT_CLOUD, overcastDim * 0.72)
+      : target.nightCloudRgb;
+  const nightCloudRimRgb =
+    overcastDim > 0
+      ? mixRgb(target.nightCloudRimRgb, OVERCAST_NIGHT_CLOUD_RIM, overcastDim * 0.65)
+      : target.nightCloudRimRgb;
+
+  const bloomGroundIntensity =
+    target.key === 'bloom'
+      ? nonRainWeight
+      : target.key === 'rainy'
+        ? nonRainWeight * 0.85
+        : 0;
+  const dryGroundIntensity =
+    target.key === 'dry' ? nonRainWeight * Math.max(0.15, 1 - overcastDim * 0.85) : 0;
+  const windGroundIntensity =
+    target.key === 'autumn'
+      ? nonRainWeight
+      : windBoost > 0.35
+        ? nonRainWeight * Math.min(0.85, (windBoost - 0.35) / 0.65)
+        : 0;
+
   return {
-    daySkyTop: [preset.daySkyTop[0], preset.daySkyTop[1], preset.daySkyTop[2]],
-    daySkyBottom: [preset.daySkyBottom[0], preset.daySkyBottom[1], preset.daySkyBottom[2]],
-    nightSkyTop: [preset.nightSkyTop[0], preset.nightSkyTop[1], preset.nightSkyTop[2]],
-    nightSkyBottom: [preset.nightSkyBottom[0], preset.nightSkyBottom[1], preset.nightSkyBottom[2]],
-    dayCloudRgb: [preset.dayCloudRgb[0], preset.dayCloudRgb[1], preset.dayCloudRgb[2]],
-    nightCloudRgb: [preset.nightCloudRgb[0], preset.nightCloudRgb[1], preset.nightCloudRgb[2]],
-    nightCloudRimRgb: [preset.nightCloudRimRgb[0], preset.nightCloudRimRgb[1], preset.nightCloudRimRgb[2]],
+    daySkyTop,
+    daySkyBottom,
+    nightSkyTop,
+    nightSkyBottom,
+    dayCloudRgb,
+    nightCloudRgb,
+    nightCloudRimRgb,
+    dayCloudOpacityScale: weatherOverrides?.dayCloudOpacityScale ?? target.dayCloudOpacityScale,
+    nightCloudOpacityScale: weatherOverrides?.nightCloudOpacityScale ?? target.nightCloudOpacityScale,
+    cloudCount: weatherOverrides?.cloudCount ?? target.cloudCount,
+    cloudSpeedScale: weatherOverrides?.cloudSpeedScale ?? target.cloudSpeedScale,
+    starVisibility: weatherOverrides?.starVisibility ?? target.starVisibility,
+    moonAlpha: weatherOverrides?.moonAlpha ?? target.moonAlpha,
+    rainIntensity,
+    fogIntensity,
+    fireflyIntensity: (weatherOverrides?.nightFireflies ?? target.nightFireflies) ? 1 : 0,
+    bloomGroundIntensity,
+    dryGroundIntensity,
+    windGroundIntensity,
+    overcastDim,
+    windBoost,
+  };
+}
+
+export function createInitialSkyState(
+  preset: SeasonVisualPreset,
+  weatherOverrides?: SkyWeatherOverrides
+): InterpolatedSkyState {
+  const effective = resolveEffectiveSkyTargets(preset, weatherOverrides);
+  return {
+    daySkyTop: [effective.daySkyTop[0], effective.daySkyTop[1], effective.daySkyTop[2]],
+    daySkyBottom: [effective.daySkyBottom[0], effective.daySkyBottom[1], effective.daySkyBottom[2]],
+    nightSkyTop: [effective.nightSkyTop[0], effective.nightSkyTop[1], effective.nightSkyTop[2]],
+    nightSkyBottom: [effective.nightSkyBottom[0], effective.nightSkyBottom[1], effective.nightSkyBottom[2]],
+    dayCloudRgb: [effective.dayCloudRgb[0], effective.dayCloudRgb[1], effective.dayCloudRgb[2]],
+    nightCloudRgb: [effective.nightCloudRgb[0], effective.nightCloudRgb[1], effective.nightCloudRgb[2]],
+    nightCloudRimRgb: [
+      effective.nightCloudRimRgb[0],
+      effective.nightCloudRimRgb[1],
+      effective.nightCloudRimRgb[2],
+    ],
     moonTintRgb: [preset.moonTintRgb[0], preset.moonTintRgb[1], preset.moonTintRgb[2]],
-    dayCloudOpacityScale: preset.dayCloudOpacityScale,
-    nightCloudOpacityScale: preset.nightCloudOpacityScale,
-    cloudCount: preset.cloudCount,
-    cloudSpeedScale: preset.cloudSpeedScale,
-    starVisibility: preset.starVisibility,
-    moonAlpha: preset.moonAlpha,
-    rainIntensity: preset.particleMode === 'rain' ? 1 : 0,
-    fireflyIntensity: preset.nightFireflies ? 1 : 0,
-    bloomGroundIntensity: preset.particleMode !== 'rain' && preset.key === 'bloom' ? 1 : 0,
-    dryGroundIntensity: preset.particleMode !== 'rain' && preset.key === 'dry' ? 1 : 0,
-    windGroundIntensity: preset.particleMode !== 'rain' && preset.key === 'autumn' ? 1 : 0,
+    dayCloudOpacityScale: effective.dayCloudOpacityScale,
+    nightCloudOpacityScale: effective.nightCloudOpacityScale,
+    cloudCount: effective.cloudCount,
+    cloudSpeedScale: effective.cloudSpeedScale,
+    starVisibility: effective.starVisibility,
+    moonAlpha: effective.moonAlpha,
+    rainIntensity: effective.rainIntensity,
+    fogIntensity: effective.fogIntensity,
+    fireflyIntensity: effective.fireflyIntensity,
+    bloomGroundIntensity: effective.bloomGroundIntensity,
+    dryGroundIntensity: effective.dryGroundIntensity,
+    windGroundIntensity: effective.windGroundIntensity,
+    overcastDim: effective.overcastDim,
+    windBoost: effective.windBoost,
   };
 }
 
@@ -184,42 +299,36 @@ export function stepSkyState(
   state: InterpolatedSkyState,
   target: SeasonVisualPreset,
   step: number,
-  weatherOverrides?: {
-    cloudCount?: number;
-    rainIntensity?: number;
-  }
+  weatherOverrides?: SkyWeatherOverrides
 ): void {
-  lerpRgbToArray(state.daySkyTop, target.daySkyTop, step);
-  lerpRgbToArray(state.daySkyBottom, target.daySkyBottom, step);
-  lerpRgbToArray(state.nightSkyTop, target.nightSkyTop, step);
-  lerpRgbToArray(state.nightSkyBottom, target.nightSkyBottom, step);
-  lerpRgbToArray(state.dayCloudRgb, target.dayCloudRgb, step);
-  lerpRgbToArray(state.nightCloudRgb, target.nightCloudRgb, step);
-  lerpRgbToArray(state.nightCloudRimRgb, target.nightCloudRimRgb, step);
+  const effective = resolveEffectiveSkyTargets(target, weatherOverrides);
+  lerpRgbToArray(state.daySkyTop, effective.daySkyTop, step);
+  lerpRgbToArray(state.daySkyBottom, effective.daySkyBottom, step);
+  lerpRgbToArray(state.nightSkyTop, effective.nightSkyTop, step);
+  lerpRgbToArray(state.nightSkyBottom, effective.nightSkyBottom, step);
+  lerpRgbToArray(state.dayCloudRgb, effective.dayCloudRgb, step);
+  lerpRgbToArray(state.nightCloudRgb, effective.nightCloudRgb, step);
+  lerpRgbToArray(state.nightCloudRimRgb, effective.nightCloudRimRgb, step);
   lerpRgbToArray(state.moonTintRgb, target.moonTintRgb, step);
 
-  state.dayCloudOpacityScale = lerp(state.dayCloudOpacityScale, target.dayCloudOpacityScale, step);
-  state.nightCloudOpacityScale = lerp(state.nightCloudOpacityScale, target.nightCloudOpacityScale, step);
-  state.cloudCount = lerp(state.cloudCount, weatherOverrides?.cloudCount ?? target.cloudCount, step);
-  state.cloudSpeedScale = lerp(state.cloudSpeedScale, target.cloudSpeedScale, step);
-  state.starVisibility = lerp(state.starVisibility, target.starVisibility, step);
-  state.moonAlpha = lerp(state.moonAlpha, target.moonAlpha, step);
-
-  const targetRain = weatherOverrides?.rainIntensity ?? (target.particleMode === 'rain' ? 1 : 0);
-  const nonRainWeight = targetRain > 0.35 ? 0 : 1;
-  state.rainIntensity = lerp(state.rainIntensity, targetRain, step);
-  state.fireflyIntensity = lerp(state.fireflyIntensity, target.nightFireflies ? 1 : 0, step);
-  state.bloomGroundIntensity = lerp(
-    state.bloomGroundIntensity,
-    target.key === 'bloom' ? nonRainWeight : 0,
+  state.dayCloudOpacityScale = lerp(state.dayCloudOpacityScale, effective.dayCloudOpacityScale, step);
+  state.nightCloudOpacityScale = lerp(
+    state.nightCloudOpacityScale,
+    effective.nightCloudOpacityScale,
     step
   );
-  state.dryGroundIntensity = lerp(state.dryGroundIntensity, target.key === 'dry' ? nonRainWeight : 0, step);
-  state.windGroundIntensity = lerp(
-    state.windGroundIntensity,
-    target.key === 'autumn' ? nonRainWeight : 0,
-    step
-  );
+  state.cloudCount = lerp(state.cloudCount, effective.cloudCount, step);
+  state.cloudSpeedScale = lerp(state.cloudSpeedScale, effective.cloudSpeedScale, step);
+  state.starVisibility = lerp(state.starVisibility, effective.starVisibility, step);
+  state.moonAlpha = lerp(state.moonAlpha, effective.moonAlpha, step);
+  state.rainIntensity = lerp(state.rainIntensity, effective.rainIntensity, step);
+  state.fogIntensity = lerp(state.fogIntensity, effective.fogIntensity, step);
+  state.fireflyIntensity = lerp(state.fireflyIntensity, effective.fireflyIntensity, step);
+  state.bloomGroundIntensity = lerp(state.bloomGroundIntensity, effective.bloomGroundIntensity, step);
+  state.dryGroundIntensity = lerp(state.dryGroundIntensity, effective.dryGroundIntensity, step);
+  state.windGroundIntensity = lerp(state.windGroundIntensity, effective.windGroundIntensity, step);
+  state.overcastDim = lerp(state.overcastDim, effective.overcastDim, step);
+  state.windBoost = lerp(state.windBoost, effective.windBoost, step);
 }
 
 export function createStars(width: number, height: number): StarParticle[] {

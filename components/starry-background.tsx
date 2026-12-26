@@ -156,9 +156,7 @@ const DualSkyBackground: React.FC = () => {
     let nightFactor = initialDark ? 1 : 0;
     let dayFactor = initialDark ? 0 : 1;
 
-    const skyState = createInitialSkyState(initialPreset);
-    skyState.cloudCount = initialWeatherTarget.cloudCount;
-    skyState.rainIntensity = initialWeatherTarget.rainIntensity;
+    const skyState = createInitialSkyState(initialPreset, initialWeatherTarget);
 
     const spawnShootingStar = () => {
       const startX = Math.random() * canvas.width * 1.4;
@@ -421,6 +419,21 @@ const DualSkyBackground: React.FC = () => {
       }
     };
 
+    const drawFogLayer = (fogIntensity: number, timestamp: number) => {
+      if (fogIntensity <= 0.02) return;
+      const mistRgb = mixRgb([232, 238, 245], [30, 41, 59], nightFactor);
+      const t = prefersReducedMotion ? 0 : timestamp;
+      const pulse = Math.sin(t * 0.0005) * 0.025;
+      const baseAlpha = Math.min(0.55, Math.max(0, fogIntensity * lerp(0.46, 0.34, nightFactor) + pulse));
+
+      const fogGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      fogGrad.addColorStop(0, rgbCss(mistRgb, baseAlpha * 0.28));
+      fogGrad.addColorStop(0.55, rgbCss(mistRgb, baseAlpha * 0.68));
+      fogGrad.addColorStop(1, rgbCss(mistRgb, baseAlpha));
+      ctx.fillStyle = fogGrad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    };
+
     const drawSeasonalFooterEffects = (dt: number, timestamp: number, bottomY: number) => {
       if (bottomY <= 0 || bottomY > canvas.height + 54) return;
 
@@ -574,11 +587,13 @@ const DualSkyBackground: React.FC = () => {
 
           const gustWave = Math.sin(t * 0.0052 - b.xRatio * 10 + b.phase);
           const gentleSway = Math.sin(t * 0.0019 + b.phase);
+          const windExtraSway = skyState.windBoost * (2.6 + gustWave * 2.2);
           const swayPx =
             (bloomW * (gentleSway * 2.2 + b.lean * 9) +
               dryW * (gentleSway * 1.0 + b.lean * 6) +
               windW * (10.5 + gustWave * 5.0 + b.lean * 6)) /
-            activeSum;
+              activeSum +
+            windExtraSway;
 
           const tipX = bx + swayPx;
           const tipY = by - h;
@@ -962,8 +977,8 @@ const DualSkyBackground: React.FC = () => {
           ctx.fillRect(moonX - moonRadius, moonY - moonRadius, moonRadius * 2, moonRadius * 2);
         }
 
-        if (moonSprite && skyState.starVisibility > 0.05) {
-          const orbAlpha = nightFactor * Math.min(0.82, 0.22 + skyState.starVisibility * 0.62);
+        if (moonSprite && skyState.starVisibility > 0.24 && skyState.moonAlpha > 0.14) {
+          const orbAlpha = nightFactor * Math.min(0.82, 0.18 + skyState.starVisibility * 0.64);
           if (orbAlpha > 0.02) {
             ctx.save();
             ctx.globalAlpha = orbAlpha;
@@ -1018,7 +1033,13 @@ const DualSkyBackground: React.FC = () => {
           }
         }
 
-        if (!prefersReducedMotion && dt > 0 && nightFactor > 0.75 && targetPreset.shootingStarRate > 0) {
+        if (
+          !prefersReducedMotion &&
+          dt > 0 &&
+          nightFactor > 0.75 &&
+          targetPreset.shootingStarRate > 0 &&
+          skyState.starVisibility > 0.35
+        ) {
           if (Math.random() < targetPreset.shootingStarRate * dt) spawnShootingStar();
           for (let index = shootingStars.length - 1; index >= 0; index--) {
             const ss = shootingStars[index]!;
@@ -1091,7 +1112,8 @@ const DualSkyBackground: React.FC = () => {
         }
       }
 
-      // Layer 4: Seasonal Particles & Dynamic Footer Ground Layer (Rain Pool / Mist & Dew / Heat Glow / Monsoon Wind)
+      // Layer 4: Atmospheric Fog & Seasonal Particles / Dynamic Footer Ground Layer
+      drawFogLayer(skyState.fogIntensity, timestamp);
       drawSeasonalFooterEffects(dt, timestamp, waterGeo.bottomY);
       drawPooledWater(timestamp, waterGeo.bottomY, waterGeo.surfaceY, waterGeo.poolHeight);
       drawRainLayer(dt, skyState.rainIntensity, waterGeo);

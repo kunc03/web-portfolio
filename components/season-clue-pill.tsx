@@ -22,20 +22,6 @@ import type { SeasonResolutionSource } from '@/lib/season';
 import { getWibDateInfo, SEASON_VISUALS, type SeasonKey } from '@/lib/season-presets';
 import type { LiveWeatherData } from '@/lib/season-weather';
 
-const SEASON_PREFIX_DAY: Record<SeasonKey, string> = {
-  rainy: 'Rainy Season',
-  bloom: 'Transition I',
-  dry: 'Dry Season',
-  autumn: 'Transition II',
-};
-
-const SEASON_PREFIX_NIGHT: Record<SeasonKey, string> = {
-  rainy: 'Rainy Night',
-  bloom: 'Transition Night',
-  dry: 'Dry Night',
-  autumn: 'Transition Night',
-};
-
 const SEASON_SOURCE_LABEL: Record<SeasonResolutionSource, string> = {
   google_calendar: 'Google Calendar',
   admin_manual: 'Manual Override',
@@ -89,6 +75,13 @@ function WeatherClueIcon({
         <BsCloudMoon className="text-indigo-300 text-sm shrink-0" aria-hidden="true" />
       ) : (
         <BsCloudSun className="text-amber-500 text-sm shrink-0" aria-hidden="true" />
+      );
+    }
+    if (weather.conditionCategory === 'clear') {
+      return isDark ? (
+        <BsMoonStars className="text-indigo-300 text-sm shrink-0" aria-hidden="true" />
+      ) : (
+        <BsSun className="text-amber-500 text-sm shrink-0" aria-hidden="true" />
       );
     }
   }
@@ -182,7 +175,6 @@ export default function SeasonCluePill() {
   }, [open]);
 
   const preset = SEASON_VISUALS[season];
-  const seasonPrefix = isDark ? SEASON_PREFIX_NIGHT[season] : SEASON_PREFIX_DAY[season];
   const tempBadge = liveWeather ? `${Math.round(liveWeather.temperatureC)}°C` : null;
   const sourceLabel = SEASON_SOURCE_LABEL[seasonSource ?? 'wib_fallback'];
 
@@ -190,8 +182,8 @@ export default function SeasonCluePill() {
     ? tempBadge
       ? `${customClue} · ${tempBadge}`
       : customClue
-    : tempBadge
-      ? `${seasonPrefix} · ${tempBadge}`
+    : liveWeather && tempBadge
+      ? `${liveWeather.conditionLabel} · ${tempBadge}`
       : isDark
         ? preset.weatherClueNight
         : preset.weatherClueDay;
