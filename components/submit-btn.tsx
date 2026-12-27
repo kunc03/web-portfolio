@@ -14,7 +14,7 @@ export default function SubmitBtn({ disabled }: SubmitBtnProps) {
     <button
       type="submit"
       disabled={isDisabled}
-      className="group flex items-center justify-center gap-2 h-[3rem] w-full sm:w-[8.5rem] bg-gray-900 text-white outline-none rounded-full transition-all focus:scale-105 hover:scale-105 hover:bg-gray-950 active:scale-100 disabled:scale-100 disabled:bg-opacity-65 disabled:cursor-not-allowed dark:bg-white/10 dark:text-white/85 border border-white/10"
+      className="group flex items-center justify-center gap-2 h-[2.9rem] w-full sm:w-auto sm:px-7 bg-gray-900 text-white text-sm font-semibold outline-none rounded-full transition-all focus:scale-105 hover:scale-105 hover:bg-gray-950 active:scale-100 disabled:scale-100 disabled:opacity-55 disabled:cursor-not-allowed dark:bg-white dark:text-gray-950 dark:hover:bg-gray-100 shadow-sm"
     >
       {pending ? (
         <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-white "></div>

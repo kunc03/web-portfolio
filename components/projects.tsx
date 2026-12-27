@@ -299,16 +299,17 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
         sectionRef.current = el;
       }}
       id="projects"
-      className="scroll-mt-28 mt-24 sm:mt-28 mb-24 sm:mb-36 w-full max-w-[68rem] mx-auto relative"
+      className="scroll-mt-28 my-8 sm:my-10 py-8 sm:py-12 w-full max-w-[68rem] mx-auto relative"
     >
-      <SectionHeading>Key Production &amp; Featured Projects</SectionHeading>
-
-      <p className="text-center text-sm sm:text-base text-gray-600 dark:text-gray-300 max-w-2xl mx-auto -mt-4 mb-6 px-2">
-        Swipe or browse horizontally to scan featured work, then click any card for full architecture &amp; engineering details.
-      </p>
+      <SectionHeading
+        eyebrow="02 · Portfolio"
+        subtitle="Swipe or browse horizontally to scan featured work, then click any card for full architecture & engineering details."
+      >
+        Key Production &amp; Featured Projects
+      </SectionHeading>
 
       {/* Filter & Slider Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5 px-1">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
         {/* Category Pills */}
         {categories.length > 0 ? (
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
@@ -395,7 +396,7 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
               scrollByDirection(1);
             }
           }}
-          className="relative flex items-stretch gap-4 sm:gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar px-1 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/60 rounded-2xl"
+          className="relative flex items-stretch gap-4 sm:gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/60 rounded-2xl"
         >
           {filteredProjects.map((project, index) => (
             <motion.div

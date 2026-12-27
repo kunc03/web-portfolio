@@ -44,7 +44,10 @@ export default async function Home() {
       <Projects projects={projects} />
       <Skills skills={skills.map((s) => s.name)} />
       <Experiences experiences={experiences} />
-      <Contact />
+      <Contact
+        linkedinUrl={home.showLinkedin ? home.linkedinUrl : ''}
+        githubUrl={home.showGithub ? home.githubUrl : ''}
+      />
     </div>
   );
 }

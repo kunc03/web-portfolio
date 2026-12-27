@@ -4,7 +4,7 @@ export default function Footer() {
   return (
     <footer
       id="site-footer"
-      className="pb-24 sm:pb-16 pt-2 px-6 max-w-2xl mx-auto text-center text-gray-500 dark:text-gray-400"
+      className="pb-24 sm:pb-16 pt-6 px-4 max-w-[68rem] mx-auto text-center text-gray-500 dark:text-gray-400 border-t border-black/[0.06] dark:border-white/[0.08]"
     >
       <small className="mb-2 block text-xs">
         &copy; {new Date().getFullYear()} Kunc. All rights reserved.

@@ -714,15 +714,16 @@ export default function Skills({ skills }: { skills: string[] }) {
   const marqueeSkills = useMemo(() => (skills.length > 0 ? [...skills, ...skills] : []), [skills]);
 
   return (
-    <section ref={ref} id="skills" className="mb-24 w-full max-w-[60rem] scroll-mt-28 text-center pb-12 sm:pb-20 relative">
-      <SectionHeading>Technical Skills</SectionHeading>
-
-      <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 -mt-4 mb-5 px-2">
-        Click any technology pill below to inspect how I apply it in production systems.
-      </p>
+    <section ref={ref} id="skills" className="my-8 sm:my-10 py-8 sm:py-12 w-full max-w-[68rem] mx-auto scroll-mt-28 text-center relative">
+      <SectionHeading
+        eyebrow="03 · Stack"
+        subtitle="Click any technology pill below to inspect how I apply it in production systems."
+      >
+        Technical Skills
+      </SectionHeading>
 
       {/* View Mode Switch */}
-      <div className="flex items-center justify-center gap-2 mb-6">
+      <div className="flex items-center justify-center gap-2 mb-6 -mt-2">
         <button
           type="button"
           onClick={() => setViewMode('grouped')}

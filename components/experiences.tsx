@@ -67,9 +67,16 @@ function WorkTimelineCard({ item, index }: { item: ExperienceItem; index: number
         </span>
       </div>
 
-      <article className="flex-1 min-w-0 text-left rounded-2xl p-4 sm:p-6 border border-black/[0.08] dark:border-white/[0.12] bg-white/80 dark:bg-white/[0.05] backdrop-blur-md shadow-sm hover:border-black/15 dark:hover:border-white/20 transition">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0">
+      <article className="flex-1 min-w-0 text-left rounded-2xl p-4 sm:p-6 border border-black/[0.08] dark:border-white/[0.12] bg-white/85 dark:bg-white/[0.05] backdrop-blur-md shadow-sm hover:border-black/15 dark:hover:border-white/20 transition lg:grid lg:grid-cols-12 lg:gap-6">
+        <div className="lg:col-span-4 flex flex-col justify-between gap-3">
+          <div>
+            {item.date && (
+              <span className="mb-2.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium bg-black/[0.04] dark:bg-white/[0.08] text-gray-700 dark:text-white/80 border border-black/[0.06] dark:border-white/[0.1]">
+                {isCurrent && <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />}
+                {item.date}
+              </span>
+            )}
+
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-base sm:text-lg font-bold tracking-tight text-gray-900 dark:text-white leading-snug">
                 {item.title}
@@ -84,7 +91,7 @@ function WorkTimelineCard({ item, index }: { item: ExperienceItem; index: number
             </div>
 
             {(item.company || item.location) && (
-              <p className="mt-1 text-xs sm:text-sm font-medium text-gray-600 dark:text-white/70">
+              <p className="mt-1.5 text-xs sm:text-sm font-medium text-gray-600 dark:text-white/70 leading-relaxed">
                 {item.company}
                 {item.company && item.location && (
                   <span className="mx-1.5 text-gray-400 dark:text-white/40" aria-hidden="true">
@@ -96,57 +103,66 @@ function WorkTimelineCard({ item, index }: { item: ExperienceItem; index: number
             )}
           </div>
 
-          {item.date && (
-            <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium bg-black/[0.04] dark:bg-white/[0.08] text-gray-700 dark:text-white/80 border border-black/[0.06] dark:border-white/[0.1] shrink-0">
-              {isCurrent && <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />}
-              {item.date}
-            </span>
+          {item.linkUrl && (
+            <div className="hidden lg:block pt-2">
+              <a
+                href={item.linkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-900 dark:text-white hover:underline"
+              >
+                View Reference
+                <BsArrowUpRight className="text-[11px]" />
+              </a>
+            </div>
           )}
         </div>
 
-        {item.description && (
-          <p className="mt-3 text-sm leading-relaxed text-gray-700 dark:text-white/80">
-            {item.description}
-          </p>
-        )}
+        <div className="mt-3 lg:mt-0 lg:col-span-8 lg:border-l lg:border-black/[0.06] dark:lg:border-white/[0.08] lg:pl-6 flex flex-col justify-center">
+          {item.description && (
+            <p className="text-sm leading-relaxed text-gray-700 dark:text-white/80">
+              {item.description}
+            </p>
+          )}
 
-        {item.highlights.length > 0 && (
-          <ul className="mt-3 space-y-1.5 text-xs sm:text-sm text-gray-700 dark:text-white/75">
-            {item.highlights.map((point, idx) => (
-              <li key={idx} className="flex items-start gap-2 leading-relaxed">
-                <BsCheckCircleFill className="mt-1 shrink-0 text-emerald-600 dark:text-emerald-400 text-[11px]" />
-                <HighlightText text={point} />
-              </li>
-            ))}
-          </ul>
-        )}
+          {item.highlights.length > 0 && (
+            <ul className="mt-3 space-y-1.5 text-xs sm:text-sm text-gray-700 dark:text-white/75">
+              {item.highlights.map((point, idx) => (
+                <li key={idx} className="flex items-start gap-2 leading-relaxed">
+                  <BsCheckCircleFill className="mt-1 shrink-0 text-emerald-600 dark:text-emerald-400 text-[11px]" />
+                  <HighlightText text={point} />
+                </li>
+              ))}
+            </ul>
+          )}
 
-        {techStack.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-1.5">
-            {techStack.map((tech) => (
-              <span
-                key={tech}
-                className="rounded-full px-2.5 py-0.5 text-[11px] font-medium bg-black/[0.04] dark:bg-white/[0.08] text-gray-700 dark:text-white/80 border border-black/[0.06] dark:border-white/[0.1]"
+          {techStack.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {techStack.map((tech) => (
+                <span
+                  key={tech}
+                  className="rounded-full px-2.5 py-0.5 text-[11px] font-medium bg-black/[0.04] dark:bg-white/[0.08] text-gray-700 dark:text-white/80 border border-black/[0.06] dark:border-white/[0.1]"
+                >
+                  {tech}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {item.linkUrl && (
+            <div className="mt-4 pt-3 border-t border-black/[0.06] dark:border-white/[0.08] lg:hidden">
+              <a
+                href={item.linkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-900 dark:text-white hover:underline"
               >
-                {tech}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {item.linkUrl && (
-          <div className="mt-4 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
-            <a
-              href={item.linkUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-900 dark:text-white hover:underline"
-            >
-              View Reference
-              <BsArrowUpRight className="text-[11px]" />
-            </a>
-          </div>
-        )}
+                View Reference
+                <BsArrowUpRight className="text-[11px]" />
+              </a>
+            </div>
+          )}
+        </div>
       </article>
     </motion.li>
   );
@@ -161,9 +177,14 @@ const Experiences = ({ experiences }: { experiences: ExperienceItem[] }) => {
     <section
       ref={ref}
       id="experiences"
-      className="mb-24 sm:mb-28 w-full max-w-[56rem] scroll-mt-28 text-center pb-12 sm:pb-16 relative"
+      className="my-8 sm:my-10 py-8 sm:py-12 w-full max-w-[68rem] mx-auto scroll-mt-28 text-center relative"
     >
-      <SectionHeading>Work Experience</SectionHeading>
+      <SectionHeading
+        eyebrow="04 · Career"
+        subtitle="Progression from internship to shipping enterprise production systems."
+      >
+        Work Experience
+      </SectionHeading>
 
       <div className="relative mt-2 text-left">
         <div
