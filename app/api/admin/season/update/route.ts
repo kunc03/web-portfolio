@@ -2,7 +2,7 @@ import { getAdminSession } from '@/lib/admin-auth';
 import { isDbConfigured } from '@/lib/db';
 import { updateSeasonSettings } from '@/lib/season';
 import { SEASON_CALENDAR_CACHE_TAG } from '@/lib/season-calendar';
-import { SEASON_WEATHER_CACHE_TAG } from '@/lib/season-weather';
+import { clearWeatherMemoryCache, SEASON_WEATHER_CACHE_TAG } from '@/lib/season-weather';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -27,6 +27,7 @@ export async function POST(req: NextRequest) {
     const intent = String(formData.get('intent') ?? 'save');
 
     if (intent === 'revalidate') {
+      clearWeatherMemoryCache();
       revalidateTag(SEASON_CALENDAR_CACHE_TAG, { expire: 0 });
       revalidateTag(SEASON_WEATHER_CACHE_TAG, { expire: 0 });
       revalidatePath('/');
@@ -51,6 +52,7 @@ export async function POST(req: NextRequest) {
       weatherLon: formData.get('weatherLon'),
     });
 
+    clearWeatherMemoryCache();
     revalidateTag(SEASON_CALENDAR_CACHE_TAG, { expire: 0 });
     revalidateTag(SEASON_WEATHER_CACHE_TAG, { expire: 0 });
     revalidatePath('/');

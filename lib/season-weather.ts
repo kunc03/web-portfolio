@@ -55,6 +55,7 @@ export interface WeatherSkyTarget {
 
 interface OpenMeteoCurrentPayload {
   time?: string;
+  is_day?: number;
   temperature_2m?: number;
   apparent_temperature?: number;
   relative_humidity_2m?: number;
@@ -62,6 +63,11 @@ interface OpenMeteoCurrentPayload {
   rain?: number;
   weather_code?: number;
   cloud_cover?: number;
+  cloud_cover_low?: number;
+  cloud_cover_mid?: number;
+  cloud_cover_high?: number;
+  sunshine_duration?: number;
+  direct_radiation?: number;
   wind_speed_10m?: number;
 }
 
@@ -286,9 +292,116 @@ export function resolveWeatherSkyTarget(
   };
 }
 
+const WEATHER_MEMORY_CACHE_TTL_MS = 5 * 60 * 1000;
+const WEATHER_STALE_FALLBACK_MAX_MS = 45 * 60 * 1000;
+const WEATHER_FETCH_TIMEOUT_MS = 2500;
+
+interface CachedWeatherEntry {
+  weather: LiveWeatherData;
+  fetchedAt: number;
+}
+
+const weatherMemoryCache = new Map<string, CachedWeatherEntry>();
+const inFlightWeatherRequests = new Map<string, Promise<LiveWeatherResult>>();
+
+export function clearWeatherMemoryCache(): void {
+  weatherMemoryCache.clear();
+}
+
+export interface WeatherRefinementInput {
+  wmoCode: number;
+  totalCloudPct: number;
+  lowCloudPct?: number | null;
+  midCloudPct?: number | null;
+  highCloudPct?: number | null;
+  sunshineDurationSec?: number | null;
+  directRadiationWm2?: number | null;
+  isDay?: number | null;
+  precipitationMm: number;
+  rainMm: number;
+}
+
+/**
+ * Prevents thin high-altitude cirrus clouds from falsely dimming sunny skies as Overcast,
+ * while preserving true rain, fog, and dense low/mid-level overcast conditions.
+ */
+export function refineLiveWeatherCondition(input: WeatherRefinementInput): {
+  category: WeatherConditionCategory;
+  label: string;
+  effectiveCloudCoverPct: number;
+  isRainingNow: boolean;
+  isStormNow: boolean;
+} {
+  const mapped = mapWmoWeatherCode(input.wmoCode);
+  const totalCloud = Math.min(100, Math.max(0, Math.round(input.totalCloudPct)));
+  const isStormNow = mapped.category === 'storm';
+  const isRainingNow =
+    isStormNow || mapped.category === 'rain' || input.rainMm > 0.1 || input.precipitationMm >= 0.2;
+
+  if (isRainingNow || mapped.category === 'fog') {
+    return {
+      category: mapped.category,
+      label: mapped.label,
+      effectiveCloudCoverPct: totalCloud,
+      isRainingNow,
+      isStormNow,
+    };
+  }
+
+  const hasLayerBreakdown =
+    Number.isFinite(input.lowCloudPct) &&
+    Number.isFinite(input.midCloudPct) &&
+    Number.isFinite(input.highCloudPct);
+
+  let effectiveCloud = totalCloud;
+  if (hasLayerBreakdown) {
+    const low = Math.min(100, Math.max(0, Number(input.lowCloudPct)));
+    const mid = Math.min(100, Math.max(0, Number(input.midCloudPct)));
+    const high = Math.min(100, Math.max(0, Number(input.highCloudPct)));
+    const lowMidCover = Math.min(100, Math.max(low, mid, low * 0.7 + mid * 0.65));
+    const weightedHigh = high * 0.25;
+    effectiveCloud = Math.min(
+      100,
+      Math.max(0, Math.round(lowMidCover + weightedHigh * (1 - lowMidCover / 100)))
+    );
+  }
+
+  let category = mapped.category;
+  let label = mapped.label;
+
+  if (category === 'cloudy') {
+    const isDaytime = input.isDay !== 0;
+    const brightSun =
+      isDaytime &&
+      ((Number.isFinite(input.sunshineDurationSec) && Number(input.sunshineDurationSec) >= 540) ||
+        (Number.isFinite(input.directRadiationWm2) && Number(input.directRadiationWm2) >= 150));
+    const lowOk = !Number.isFinite(input.lowCloudPct) || Number(input.lowCloudPct) < 55;
+    const midOk = !Number.isFinite(input.midCloudPct) || Number(input.midCloudPct) < 60;
+
+    if ((brightSun && lowOk && midOk) || (hasLayerBreakdown && effectiveCloud < 65)) {
+      if (effectiveCloud <= 25) {
+        category = 'clear';
+        label = 'Mainly Clear';
+      } else {
+        category = 'partly_cloudy';
+        label = 'Partly Cloudy';
+      }
+    }
+  }
+
+  return {
+    category,
+    label,
+    effectiveCloudCoverPct: effectiveCloud,
+    isRainingNow: false,
+    isStormNow: false,
+  };
+}
+
 /**
  * Fetches live current weather conditions from Open-Meteo (free, no API key required).
- * Uses a 3-second timeout and 15-minute Next.js cache by default so it never slows down SSR.
+ * Uses a 5-minute in-memory server cache (with in-flight deduplication and stale fallback on outage)
+ * while bypassing Next.js stale-while-revalidate Data Cache so visitors always see timely weather.
  */
 export async function fetchOpenMeteoWeather(options?: {
   locationName?: string;
@@ -297,79 +410,168 @@ export async function fetchOpenMeteoWeather(options?: {
   bypassCache?: boolean;
 }): Promise<LiveWeatherResult> {
   const coords = resolveConfiguredWeatherLocation(options);
+  const cacheKey = `${coords.latitude.toFixed(3)},${coords.longitude.toFixed(3)}`;
+  const now = Date.now();
+  const cached = weatherMemoryCache.get(cacheKey);
 
-  const endpoint = new URL('https://api.open-meteo.com/v1/forecast');
-  endpoint.searchParams.set('latitude', coords.latitude.toFixed(4));
-  endpoint.searchParams.set('longitude', coords.longitude.toFixed(4));
-  endpoint.searchParams.set(
-    'current',
-    'temperature_2m,apparent_temperature,relative_humidity_2m,is_day,precipitation,rain,weather_code,cloud_cover,wind_speed_10m'
-  );
-  endpoint.searchParams.set('timezone', 'Asia/Jakarta');
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3000);
-
-  try {
-    const response = await fetch(endpoint.toString(), {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-      signal: controller.signal,
-      ...(options?.bypassCache
-        ? { cache: 'no-store' as const }
-        : { next: { revalidate: 900, tags: [SEASON_WEATHER_CACHE_TAG] } }),
-    });
-
-    if (!response.ok) {
-      return {
-        weather: null,
-        error: `Open-Meteo HTTP ${response.status}`,
-      };
-    }
-
-    const payload = (await response.json()) as OpenMeteoResponse;
-    if (payload.error || !payload.current) {
-      return {
-        weather: null,
-        error: payload.reason || 'Data cuaca Open-Meteo tidak lengkap',
-      };
-    }
-
-    const cur = payload.current;
-    const wmoCode = Number(cur.weather_code ?? 0);
-    const mapped = mapWmoWeatherCode(wmoCode);
-    const precipitationMm = Math.max(0, Number(cur.precipitation ?? cur.rain ?? 0));
-    const isStormNow = mapped.category === 'storm';
-    const isRainingNow =
-      isStormNow || mapped.category === 'rain' || Number(cur.rain ?? 0) > 0.1 || precipitationMm >= 0.2;
-
+  if (!options?.bypassCache && cached && now - cached.fetchedAt < WEATHER_MEMORY_CACHE_TTL_MS) {
     return {
       weather: {
+        ...cached.weather,
+        locationName: coords.locationName,
+      },
+    };
+  }
+
+  const existingInFlight = !options?.bypassCache ? inFlightWeatherRequests.get(cacheKey) : undefined;
+  if (existingInFlight) {
+    const sharedResult = await existingInFlight;
+    if (sharedResult.weather) {
+      return {
+        weather: {
+          ...sharedResult.weather,
+          locationName: coords.locationName,
+        },
+      };
+    }
+    return sharedResult;
+  }
+
+  const runFetch = async (): Promise<LiveWeatherResult> => {
+    const endpoint = new URL('https://api.open-meteo.com/v1/forecast');
+    endpoint.searchParams.set('latitude', coords.latitude.toFixed(4));
+    endpoint.searchParams.set('longitude', coords.longitude.toFixed(4));
+    endpoint.searchParams.set(
+      'current',
+      [
+        'temperature_2m',
+        'apparent_temperature',
+        'relative_humidity_2m',
+        'is_day',
+        'precipitation',
+        'rain',
+        'weather_code',
+        'cloud_cover',
+        'cloud_cover_low',
+        'cloud_cover_mid',
+        'cloud_cover_high',
+        'sunshine_duration',
+        'direct_radiation',
+        'wind_speed_10m',
+      ].join(',')
+    );
+    endpoint.searchParams.set('timezone', 'Asia/Jakarta');
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), WEATHER_FETCH_TIMEOUT_MS);
+
+    try {
+      const response = await fetch(endpoint.toString(), {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+        cache: 'no-store',
+      });
+
+      if (!response.ok) {
+        if (!options?.bypassCache && cached && Date.now() - cached.fetchedAt < WEATHER_STALE_FALLBACK_MAX_MS) {
+          return {
+            weather: {
+              ...cached.weather,
+              locationName: coords.locationName,
+            },
+          };
+        }
+        return {
+          weather: null,
+          error: `Open-Meteo HTTP ${response.status}`,
+        };
+      }
+
+      const payload = (await response.json()) as OpenMeteoResponse;
+      if (payload.error || !payload.current) {
+        if (!options?.bypassCache && cached && Date.now() - cached.fetchedAt < WEATHER_STALE_FALLBACK_MAX_MS) {
+          return {
+            weather: {
+              ...cached.weather,
+              locationName: coords.locationName,
+            },
+          };
+        }
+        return {
+          weather: null,
+          error: payload.reason || 'Data cuaca Open-Meteo tidak lengkap',
+        };
+      }
+
+      const cur = payload.current;
+      const wmoCode = Number(cur.weather_code ?? 0);
+      const precipitationMm = Math.max(0, Number(cur.precipitation ?? cur.rain ?? 0));
+      const rainMm = Math.max(0, Number(cur.rain ?? 0));
+      const refined = refineLiveWeatherCondition({
+        wmoCode,
+        totalCloudPct: Number(cur.cloud_cover ?? 50),
+        lowCloudPct: cur.cloud_cover_low,
+        midCloudPct: cur.cloud_cover_mid,
+        highCloudPct: cur.cloud_cover_high,
+        sunshineDurationSec: cur.sunshine_duration,
+        directRadiationWm2: cur.direct_radiation,
+        isDay: cur.is_day,
+        precipitationMm,
+        rainMm,
+      });
+
+      const weather: LiveWeatherData = {
         locationName: coords.locationName,
         latitude: coords.latitude,
         longitude: coords.longitude,
         temperatureC: Number(cur.temperature_2m ?? 28),
         apparentTempC: Number(cur.apparent_temperature ?? cur.temperature_2m ?? 28),
         humidityPct: Math.min(100, Math.max(0, Math.round(Number(cur.relative_humidity_2m ?? 70)))),
-        cloudCoverPct: Math.min(100, Math.max(0, Math.round(Number(cur.cloud_cover ?? 50)))),
+        cloudCoverPct: refined.effectiveCloudCoverPct,
         precipitationMm,
         windKmh: Math.max(0, Number(cur.wind_speed_10m ?? 0)),
         wmoCode: Math.trunc(wmoCode),
-        conditionCategory: mapped.category,
-        conditionLabel: mapped.label,
-        isRainingNow,
-        isStormNow,
+        conditionCategory: refined.category,
+        conditionLabel: refined.label,
+        isRainingNow: refined.isRainingNow,
+        isStormNow: refined.isStormNow,
         observedAt: String(cur.time ?? ''),
-      },
-    };
-  } catch (err) {
-    return {
-      weather: null,
-      error: err instanceof Error ? err.message : 'Gagal mengakses Open-Meteo API',
-    };
-  } finally {
-    clearTimeout(timer);
+      };
+
+      weatherMemoryCache.set(cacheKey, {
+        weather,
+        fetchedAt: Date.now(),
+      });
+
+      return { weather };
+    } catch (err) {
+      if (!options?.bypassCache && cached && Date.now() - cached.fetchedAt < WEATHER_STALE_FALLBACK_MAX_MS) {
+        return {
+          weather: {
+            ...cached.weather,
+            locationName: coords.locationName,
+          },
+        };
+      }
+      return {
+        weather: null,
+        error: err instanceof Error ? err.message : 'Gagal mengakses Open-Meteo API',
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  if (options?.bypassCache) {
+    return runFetch();
   }
+
+  const requestPromise = runFetch().finally(() => {
+    inFlightWeatherRequests.delete(cacheKey);
+  });
+  inFlightWeatherRequests.set(cacheKey, requestPromise);
+  return requestPromise;
 }
 
 export function normalizeReverseGeocodedCity(rawName: unknown): string {

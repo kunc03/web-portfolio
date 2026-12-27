@@ -2,6 +2,7 @@ import { getAdminSession } from '@/lib/admin-auth';
 import { isDbConfigured } from '@/lib/db';
 import { getSeasonSettings, updateSeasonSettings } from '@/lib/season';
 import {
+  clearWeatherMemoryCache,
   fetchOpenMeteoWeather,
   reverseGeocodeCity,
   SEASON_WEATHER_CACHE_TAG,
@@ -57,6 +58,7 @@ export async function POST(req: NextRequest) {
       weatherLon: roundedLon,
     });
 
+    clearWeatherMemoryCache();
     revalidateTag(SEASON_WEATHER_CACHE_TAG, { expire: 0 });
     revalidatePath('/');
     revalidatePath('/admin/season');
