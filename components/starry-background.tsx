@@ -318,6 +318,9 @@ const DualSkyBackground: React.FC = () => {
       const phase = prefersReducedMotion ? 0 : timestamp * 0.0022;
       const stepX = 16;
       const ampScale = Math.min(1, poolHeight / 16);
+      const getFrontWaveY = (x: number) =>
+        surfaceY +
+        (Math.sin(x * 0.018 - phase) * 1.7 + Math.cos(x * 0.008 + phase * 0.65) * 1.0) * ampScale;
 
       // Wet shoreline border slightly behind water crest so the puddle sits naturally against the ground
       const shoreRgb = mixRgb([118, 142, 168], [16, 30, 56], nightFactor);
@@ -339,6 +342,234 @@ const DualSkyBackground: React.FC = () => {
       ctx.fillStyle = rgbCss(backColor, Math.min(0.55, backAlpha));
       ctx.fill();
 
+      // Cartoony floating origami paper boats bobbing & cruising along the puddle surface
+      const activeBoats: Array<{
+        x: number;
+        y: number;
+        tilt: number;
+        scale: number;
+        alpha: number;
+      }> = [];
+
+      if (poolHeight > 13) {
+        const boatFade = Math.min(1, (poolHeight - 13) / 10);
+        const boatScaleBase = canvas.width < 640 ? 0.84 : 1;
+        const rainBounce = skyState.rainIntensity > 0.35 ? 1.15 : 0.85;
+
+        const drawCartoonyPaperBoat = (
+          bx: number,
+          by: number,
+          scale: number,
+          tilt: number,
+          alpha: number,
+          variant: 'classic' | 'cream'
+        ) => {
+          if (alpha <= 0.02) return;
+
+          const paperBright =
+            variant === 'classic'
+              ? mixRgb([255, 253, 249], [220, 232, 248], nightFactor)
+              : mixRgb([254, 245, 219], [218, 210, 186], nightFactor);
+          const paperShade =
+            variant === 'classic'
+              ? mixRgb([224, 236, 248], [164, 186, 216], nightFactor)
+              : mixRgb([244, 224, 178], [174, 166, 144], nightFactor);
+          const hullColor =
+            variant === 'classic'
+              ? mixRgb([241, 246, 252], [186, 206, 234], nightFactor)
+              : mixRgb([252, 236, 198], [192, 184, 160], nightFactor);
+          const stripeColor =
+            variant === 'classic'
+              ? mixRgb([56, 189, 248], [96, 165, 250], nightFactor)
+              : mixRgb([251, 146, 60], [245, 158, 11], nightFactor);
+          const outlineColor = mixRgb([51, 65, 85], [30, 41, 59], nightFactor);
+
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.rotate(tilt);
+          ctx.scale(scale, scale);
+          ctx.globalAlpha = alpha;
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+
+          // Soft inverted reflection shimmer under the submerged keel
+          ctx.beginPath();
+          ctx.moveTo(-17, 2.5);
+          ctx.quadraticCurveTo(0, 10, 17, 2.5);
+          ctx.closePath();
+          ctx.fillStyle = rgbCss(paperBright, lerp(0.18, 0.14, nightFactor));
+          ctx.fill();
+
+          // Back folded deck peak (gives true origami 3D silhouette)
+          ctx.beginPath();
+          ctx.moveTo(-10, -4.5);
+          ctx.lineTo(0, -18.5);
+          ctx.lineTo(10.5, -4.5);
+          ctx.closePath();
+          ctx.fillStyle = rgbCss(paperShade);
+          ctx.fill();
+          ctx.strokeStyle = rgbCss(outlineColor, 0.85);
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+
+          // Left half of center origami sail (bright)
+          ctx.beginPath();
+          ctx.moveTo(-9.5, -4.2);
+          ctx.lineTo(0, -23);
+          ctx.lineTo(0, -2.5);
+          ctx.closePath();
+          ctx.fillStyle = rgbCss(paperBright);
+          ctx.fill();
+
+          // Right half of center origami sail (subtle fold shading)
+          ctx.beginPath();
+          ctx.moveTo(0, -23);
+          ctx.lineTo(9.5, -4.2);
+          ctx.lineTo(0, -2.5);
+          ctx.closePath();
+          ctx.fillStyle = rgbCss(paperShade);
+          ctx.fill();
+
+          // Sail crisp cartoon outline + center fold seam
+          ctx.beginPath();
+          ctx.moveTo(-9.5, -4.2);
+          ctx.lineTo(0, -23);
+          ctx.lineTo(9.5, -4.2);
+          ctx.strokeStyle = rgbCss(outlineColor, 0.92);
+          ctx.lineWidth = 1.45;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(0, -22.5);
+          ctx.lineTo(0, -2.5);
+          ctx.strokeStyle = rgbCss(outlineColor, 0.35);
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          // Playful tiny tip accent at sail apex
+          ctx.beginPath();
+          ctx.moveTo(0, -23);
+          ctx.lineTo(-2.6, -18);
+          ctx.lineTo(2.6, -18);
+          ctx.closePath();
+          ctx.fillStyle = rgbCss(stripeColor, 0.9);
+          ctx.fill();
+
+          // Classic trapezoidal origami hull with slight upward prow/stern curl
+          ctx.beginPath();
+          ctx.moveTo(-22, -7.2);
+          ctx.quadraticCurveTo(-11, -3.6, 0, -2.2);
+          ctx.quadraticCurveTo(11, -3.6, 23, -8.2);
+          ctx.quadraticCurveTo(18.5, -1, 14.2, 3.2);
+          ctx.quadraticCurveTo(0, 4.4, -13.5, 3.2);
+          ctx.quadraticCurveTo(-18, -0.5, -22, -7.2);
+          ctx.closePath();
+          ctx.fillStyle = rgbCss(hullColor);
+          ctx.fill();
+
+          // Playful cartoon hull stripe band
+          ctx.beginPath();
+          ctx.moveTo(-18.6, -4.2);
+          ctx.quadraticCurveTo(0, 0.2, 19.6, -4.8);
+          ctx.strokeStyle = rgbCss(stripeColor, 0.85);
+          ctx.lineWidth = 1.9;
+          ctx.stroke();
+
+          // Outer hull cartoon outline
+          ctx.beginPath();
+          ctx.moveTo(-22, -7.2);
+          ctx.quadraticCurveTo(-11, -3.6, 0, -2.2);
+          ctx.quadraticCurveTo(11, -3.6, 23, -8.2);
+          ctx.quadraticCurveTo(18.5, -1, 14.2, 3.2);
+          ctx.quadraticCurveTo(0, 4.4, -13.5, 3.2);
+          ctx.quadraticCurveTo(-18, -0.5, -22, -7.2);
+          ctx.closePath();
+          ctx.strokeStyle = rgbCss(outlineColor, 0.94);
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // Center hull crease line
+          ctx.beginPath();
+          ctx.moveTo(0, -2.2);
+          ctx.lineTo(0, 3.6);
+          ctx.strokeStyle = rgbCss(outlineColor, 0.28);
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          // Night-time cozy warm lantern dot on the deck edge so the boat pops gently after dark
+          if (nightFactor > 0.35) {
+            const lanternAlpha = ((nightFactor - 0.35) / 0.65) * 0.85;
+            ctx.beginPath();
+            ctx.arc(10.5, -4.2, 4.2, 0, Math.PI * 2);
+            ctx.fillStyle = rgbCss([253, 224, 71], lanternAlpha * 0.26);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(10.5, -4.2, 1.4, 0, Math.PI * 2);
+            ctx.fillStyle = rgbCss([254, 240, 138], lanternAlpha);
+            ctx.fill();
+          }
+
+          ctx.restore();
+        };
+
+        const boatConfigs: Array<{
+          speedPxPerMs: number;
+          offsetFrac: number;
+          scale: number;
+          variant: 'classic' | 'cream';
+          bobPhaseOffset: number;
+        }> = [
+          {
+            speedPxPerMs: 0.022,
+            offsetFrac: 0.22,
+            scale: boatScaleBase,
+            variant: 'classic',
+            bobPhaseOffset: 0,
+          },
+        ];
+
+        if (canvas.width >= 768) {
+          boatConfigs.push({
+            speedPxPerMs: 0.015,
+            offsetFrac: 0.66,
+            scale: 0.72,
+            variant: 'cream',
+            bobPhaseOffset: 2.3,
+          });
+        }
+
+        const safeRightX = Math.max(180, canvas.width - (canvas.width < 640 ? 155 : 255));
+        const span = safeRightX + 110;
+        for (let i = 0; i < boatConfigs.length; i++) {
+          const cfg = boatConfigs[i]!;
+          const rawPos = prefersReducedMotion
+            ? Math.min(safeRightX - 40, canvas.width * cfg.offsetFrac) + 55
+            : (timestamp * cfg.speedPxPerMs + canvas.width * cfg.offsetFrac) % span;
+          const bx = rawPos - 55;
+          const leftFade = bx < 20 ? Math.max(0, (bx + 45) / 65) : 1;
+          const rightFade = bx > safeRightX - 45 ? Math.max(0, (safeRightX + 10 - bx) / 55) : 1;
+          const boatAlpha = boatFade * Math.min(leftFade, rightFade);
+          const waveY = getFrontWaveY(bx);
+          const slope = (getFrontWaveY(bx + 10) - getFrontWaveY(bx - 10)) / 20;
+          const bobOffset = Math.sin(phase * 1.15 + cfg.bobPhaseOffset) * 1.1 * ampScale * rainBounce;
+          const by = waveY + 1.8 + bobOffset;
+          const tilt =
+            Math.atan(slope) +
+            Math.sin(phase * 1.45 + cfg.bobPhaseOffset) * 0.048 * ampScale * rainBounce;
+
+          drawCartoonyPaperBoat(bx, by, cfg.scale, tilt, boatAlpha, cfg.variant);
+          if (boatAlpha > 0.05) {
+            activeBoats.push({
+              x: bx,
+              y: waveY + 0.5,
+              tilt,
+              scale: cfg.scale,
+              alpha: boatAlpha,
+            });
+          }
+        }
+      }
+
       // Front pooled water body with richer vertical depth gradient
       const topWaterRgb = mixRgb([134, 186, 228], [50, 108, 170], nightFactor);
       const bottomWaterRgb = mixRgb([78, 132, 182], [9, 24, 48], nightFactor);
@@ -350,10 +581,7 @@ const DualSkyBackground: React.FC = () => {
       ctx.moveTo(0, bottomY + 6);
       for (let x = 0; x <= canvas.width + stepX; x += stepX) {
         const clampedX = Math.min(x, canvas.width);
-        const waveY =
-          surfaceY +
-          (Math.sin(clampedX * 0.018 - phase) * 1.7 + Math.cos(clampedX * 0.008 + phase * 0.65) * 1.0) * ampScale;
-        ctx.lineTo(clampedX, waveY);
+        ctx.lineTo(clampedX, getFrontWaveY(clampedX));
       }
       ctx.lineTo(canvas.width, bottomY + 6);
       ctx.closePath();
@@ -389,9 +617,7 @@ const DualSkyBackground: React.FC = () => {
       ctx.beginPath();
       for (let x = 0; x <= canvas.width + stepX; x += stepX) {
         const clampedX = Math.min(x, canvas.width);
-        const waveY =
-          surfaceY +
-          (Math.sin(clampedX * 0.018 - phase) * 1.7 + Math.cos(clampedX * 0.008 + phase * 0.65) * 1.0) * ampScale;
+        const waveY = getFrontWaveY(clampedX);
         if (x === 0) {
           ctx.moveTo(clampedX, waveY);
         } else {
@@ -401,6 +627,35 @@ const DualSkyBackground: React.FC = () => {
       ctx.strokeStyle = rgbCss(crestRgb, crestAlpha);
       ctx.lineWidth = 1.3;
       ctx.stroke();
+
+      // Trailing wake ripples on the water surface behind each floating paper boat
+      for (let i = 0; i < activeBoats.length; i++) {
+        const b = activeBoats[i]!;
+        const wakePulse = prefersReducedMotion ? 0 : Math.sin(phase * 2.2 + i * 1.9) * 1.8;
+        ctx.strokeStyle = rgbCss(crestRgb, Math.min(0.75, crestAlpha * 0.85) * b.alpha);
+        ctx.lineWidth = 1.2 * b.scale;
+        ctx.lineCap = 'round';
+
+        ctx.beginPath();
+        ctx.moveTo(b.x - 16 * b.scale, b.y + 1.5);
+        ctx.quadraticCurveTo(
+          b.x - (26 + wakePulse) * b.scale,
+          b.y + 2.8,
+          b.x - (37 + wakePulse * 1.4) * b.scale,
+          b.y + 1.2
+        );
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(b.x - 10 * b.scale, b.y + 4.2);
+        ctx.quadraticCurveTo(
+          b.x - (18 - wakePulse) * b.scale,
+          b.y + 5.2,
+          b.x - (27 - wakePulse) * b.scale,
+          b.y + 4.4
+        );
+        ctx.stroke();
+      }
 
       // Subtle reflective shimmer streaks inside the water body
       if (poolHeight > 12) {
