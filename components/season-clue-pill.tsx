@@ -11,7 +11,6 @@ import {
   BsCloudRainHeavy,
   BsClouds,
   BsCloudSun,
-  BsInfoCircle,
   BsMoonStars,
   BsStars,
   BsSun,
@@ -178,17 +177,12 @@ export default function SeasonCluePill() {
   const tempBadge = liveWeather ? `${Math.round(liveWeather.temperatureC)}°C` : null;
   const sourceLabel = SEASON_SOURCE_LABEL[seasonSource ?? 'wib_fallback'];
 
-  const desktopLabel = customClue
-    ? tempBadge
-      ? `${customClue} · ${tempBadge}`
-      : customClue
-    : liveWeather && tempBadge
-      ? `${liveWeather.conditionLabel} · ${tempBadge}`
-      : isDark
-        ? preset.weatherClueNight
-        : preset.weatherClueDay;
+  const desktopLabel =
+    tempBadge && shortDate
+      ? `${tempBadge} · ${shortDate}`
+      : tempBadge ?? (shortDate || (isDark ? 'Night' : preset.label));
 
-  const mobileLabel = tempBadge ?? (isDark ? 'Night' : preset.label);
+  const mobileLabel = tempBadge ?? (shortDate || (isDark ? 'Night' : preset.label));
 
   return (
     <motion.div
@@ -220,21 +214,12 @@ export default function SeasonCluePill() {
         }}
         aria-expanded={open}
         aria-label="Active seasonal calendar and live weather details"
-        className="group inline-flex h-[3rem] items-center gap-2 rounded-full border border-black/10 dark:border-white/15 bg-sky-50/85 dark:bg-gray-950/85 backdrop-blur-[0.5rem] px-3.5 text-xs font-medium text-gray-800 dark:text-white/90 shadow-2xl hover:bg-white/95 dark:hover:bg-gray-900/95 transition"
+        title={customClue || (liveWeather ? `${liveWeather.conditionLabel} · ${liveWeather.locationName}` : preset.label)}
+        className="group inline-flex h-[3rem] items-center gap-1.5 rounded-full border border-black/10 dark:border-white/15 bg-sky-50/85 dark:bg-gray-950/85 backdrop-blur-[0.5rem] px-3 text-xs font-semibold text-gray-800 dark:text-white/90 shadow-2xl hover:bg-white/95 dark:hover:bg-gray-900/95 transition"
       >
         <WeatherClueIcon season={season} isDark={isDark} weather={liveWeather} />
-        <span className="sm:hidden tabular-nums">{mobileLabel}</span>
-        <span className="hidden sm:inline max-w-[13.5rem] truncate">{desktopLabel}</span>
-        {shortDate && (
-          <>
-            <span className="hidden md:inline-block h-3.5 w-px bg-black/15 dark:bg-white/20" aria-hidden="true" />
-            <span className="hidden md:inline-flex items-center gap-1.5 text-[11px] font-semibold text-gray-600 dark:text-white/75">
-              <BsCalendar3 className="text-[11px] opacity-80" aria-hidden="true" />
-              <span>{shortDate}</span>
-            </span>
-          </>
-        )}
-        <BsInfoCircle className="text-[11px] opacity-65 group-hover:opacity-100 transition shrink-0" aria-hidden="true" />
+        <span className="sm:hidden tabular-nums whitespace-nowrap">{mobileLabel}</span>
+        <span className="hidden sm:inline tabular-nums whitespace-nowrap">{desktopLabel}</span>
       </button>
 
       <AnimatePresence>
@@ -256,6 +241,12 @@ export default function SeasonCluePill() {
                 {sourceLabel}
               </span>
             </div>
+
+            {customClue && (
+              <div className="text-[11px] font-medium text-sky-700 dark:text-sky-300">
+                {customClue}
+              </div>
+            )}
 
             {fullDateWib && (
               <div className="text-[10px] sm:text-[11px] text-gray-500 dark:text-gray-400">

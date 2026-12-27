@@ -29,7 +29,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           {children}
           <Footer />
         </ActiveSectionContextProvider>
-        <div className="fixed bottom-5 right-5 sm:bottom-8 sm:right-8 z-[990] flex items-center gap-2.5">
+        <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[990] flex items-center gap-2">
           <SeasonCluePill />
           <ThemeSwitch docked />
         </div>
