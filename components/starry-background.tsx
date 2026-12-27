@@ -145,6 +145,7 @@ const DualSkyBackground: React.FC = () => {
     let cloudFlash = 0;
     let flashNormX = 0.5;
     let flashNormY = 0.18;
+    let pinwheelAngle = 0;
     const initialPreset = SEASON_VISUALS[seasonRef.current];
     const initialWeatherTarget = resolveWeatherSkyTarget(initialPreset, seasonRef.current, liveWeatherRef.current);
     let footerEl: HTMLElement | null = null;
@@ -699,8 +700,12 @@ const DualSkyBackground: React.FC = () => {
       if (totalNonRain < 0.01) return;
 
       const t = prefersReducedMotion ? 0 : timestamp;
+      const safeRightRatio = Math.max(
+        0.55,
+        (canvas.width - (canvas.width < 640 ? 150 : 255)) / Math.max(1, canvas.width)
+      );
 
-      // 1. Pancaroba I (bloom): cool mist veil + subtle post-rain damp ground shimmer
+      // 1. Transition I (bloom): cool mist veil + morning dew puddle with soft daytime rainbow arc
       if (bloomW > 0.01) {
         const mistHeight = 56;
         const mistRgb = mixRgb([248, 252, 255], [148, 197, 255], nightFactor);
@@ -719,9 +724,42 @@ const DualSkyBackground: React.FC = () => {
         ctx.moveTo(0, bottomY - 2);
         ctx.lineTo(canvas.width, bottomY - 2);
         ctx.stroke();
+
+        // Shallow morning dew puddle + subtle micro rainbow ribbon on daylight left flank
+        const dewPuddleX = Math.min(canvas.width * 0.21, canvas.width * safeRightRatio * 0.34);
+        const dewPuddleRx = canvas.width < 640 ? 44 : 74;
+        const dewPuddleY = bottomY - 1.5;
+        const dewPoolRgb = mixRgb([125, 200, 248], [32, 64, 114], nightFactor);
+
+        ctx.beginPath();
+        ctx.ellipse(dewPuddleX, dewPuddleY, dewPuddleRx, 5.2, 0, 0, Math.PI * 2);
+        ctx.fillStyle = rgbCss(dewPoolRgb, lerp(0.36, 0.42, nightFactor) * bloomW);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.ellipse(dewPuddleX, dewPuddleY - 0.5, dewPuddleRx * 0.96, 4.4, 0, Math.PI * 1.05, Math.PI * 1.95);
+        ctx.strokeStyle = rgbCss(sheenRgb, lerp(0.52, 0.32, nightFactor) * bloomW);
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+
+        if (nightFactor < 0.65 && canvas.width >= 640) {
+          const bowAlpha = (1 - nightFactor / 0.65) * bloomW * 0.24;
+          const bowColors: RgbTuple[] = [
+            [125, 211, 252],
+            [249, 168, 212],
+            [253, 224, 71],
+          ];
+          for (let r = 0; r < bowColors.length; r++) {
+            ctx.beginPath();
+            ctx.arc(dewPuddleX - 18, bottomY - 1, 34 - r * 3.2, Math.PI * 1.16, Math.PI * 1.84);
+            ctx.strokeStyle = rgbCss(bowColors[r]!, bowAlpha);
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+          }
+        }
       }
 
-      // 2. Musim Kemarau (dry): warm golden horizon shimmer (Day) / crisp calm night floor (Night)
+      // 2. Dry Season (dry): warm golden horizon shimmer + garden pebbles
       if (dryW > 0.01) {
         const dryBandH = 48;
         const dryGlowRgb = mixRgb([251, 191, 36], [100, 116, 139], nightFactor);
@@ -749,9 +787,43 @@ const DualSkyBackground: React.FC = () => {
             ctx.stroke();
           }
         }
+
+        // Rounded cartoony sandstone garden pebble clusters anchored at footer floor
+        const pebbleDark = mixRgb([148, 139, 128], [52, 60, 76], nightFactor);
+        const pebbleLight = mixRgb([214, 204, 189], [82, 92, 112], nightFactor);
+        const pebbleOutline = mixRgb([87, 83, 78], [30, 41, 59], nightFactor);
+        const rockClusters = [
+          { xRatio: 0.13, scale: 1 },
+          { xRatio: Math.min(0.71, safeRightRatio - 0.05), scale: 0.88 },
+        ].filter((c) => (canvas.width >= 640 || c.xRatio < 0.5) && c.xRatio <= safeRightRatio);
+
+        for (let c = 0; c < rockClusters.length; c++) {
+          const cl = rockClusters[c]!;
+          const cx = cl.xRatio * canvas.width;
+          const cy = bottomY + 1;
+          const pebbles = [
+            { dx: -11 * cl.scale, rx: 9.5 * cl.scale, ry: 5.2 * cl.scale },
+            { dx: 7 * cl.scale, rx: 7 * cl.scale, ry: 4.1 * cl.scale },
+            { dx: -1 * cl.scale, rx: 12 * cl.scale, ry: 6.2 * cl.scale },
+          ];
+          for (let p = 0; p < pebbles.length; p++) {
+            const pb = pebbles[p]!;
+            ctx.save();
+            ctx.globalAlpha = dryW * lerp(0.92, 0.85, nightFactor);
+            ctx.beginPath();
+            ctx.ellipse(cx + pb.dx, cy, pb.rx, pb.ry, 0, Math.PI, 0);
+            ctx.closePath();
+            ctx.fillStyle = rgbCss(p === 2 ? pebbleLight : pebbleDark);
+            ctx.fill();
+            ctx.strokeStyle = rgbCss(pebbleOutline, 0.72);
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
       }
 
-      // 3. Pancaroba II (autumn): warm breezy floor glow + wind gust ribbons
+      // 3. Transition II (autumn): warm breezy floor glow, wind gust ribbons & mini left-flank paper kite
       if (windW > 0.01) {
         const windBandH = 52;
         const windFloorRgb = mixRgb([251, 191, 128], [217, 119, 6], nightFactor);
@@ -797,6 +869,81 @@ const DualSkyBackground: React.FC = () => {
               g.offsetFromBottom = 14 + Math.random() * 40;
             }
           }
+        }
+
+        // Playful mini paper kite dancing in the open left corridor on breezy days (well left of footer text)
+        if (canvas.width >= 900 && nightFactor < 0.75) {
+          const kiteAlpha = windW * Math.min(1, (0.75 - nightFactor) / 0.35);
+          const anchorX = canvas.width * 0.068;
+          const anchorY = bottomY + 2;
+          const kiteX = canvas.width * 0.105 + Math.sin(t * 0.0014) * 9;
+          const kiteY = bottomY - 102 + Math.cos(t * 0.0021) * 4.5;
+          const kiteTilt = 0.24 + Math.sin(t * 0.0024) * 0.08;
+          const stringRgb = mixRgb([100, 116, 139], [148, 163, 184], nightFactor);
+
+          ctx.save();
+          ctx.globalAlpha = kiteAlpha;
+          ctx.beginPath();
+          ctx.moveTo(anchorX, anchorY);
+          ctx.quadraticCurveTo((anchorX + kiteX) * 0.5 - 6, (anchorY + kiteY) * 0.5 + 8, kiteX, kiteY + 3);
+          ctx.strokeStyle = rgbCss(stringRgb, 0.45);
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          // Fluttering ribbon tail
+          ctx.beginPath();
+          ctx.moveTo(kiteX - 2, kiteY + 9);
+          for (let seg = 1; seg <= 6; seg++) {
+            const tx = kiteX - 2 - seg * 4.2;
+            const ty = kiteY + 9 + seg * 2.2 + Math.sin(t * 0.009 - seg * 0.9) * 2.6;
+            ctx.lineTo(tx, ty);
+          }
+          ctx.strokeStyle = rgbCss([249, 115, 22], 0.85);
+          ctx.lineWidth = 1.4;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          ctx.translate(kiteX, kiteY);
+          ctx.rotate(kiteTilt);
+          ctx.lineJoin = 'round';
+
+          // Kite diamond halves
+          ctx.beginPath();
+          ctx.moveTo(0, -10);
+          ctx.lineTo(-7.5, 0);
+          ctx.lineTo(0, 11);
+          ctx.closePath();
+          ctx.fillStyle = rgbCss([251, 146, 60]);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(0, -10);
+          ctx.lineTo(7.5, 0);
+          ctx.lineTo(0, 11);
+          ctx.closePath();
+          ctx.fillStyle = rgbCss([254, 240, 138]);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(0, -10);
+          ctx.lineTo(7.5, 0);
+          ctx.lineTo(0, 11);
+          ctx.lineTo(-7.5, 0);
+          ctx.closePath();
+          ctx.strokeStyle = rgbCss([51, 65, 85], 0.9);
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+
+          // Spar cross lines
+          ctx.beginPath();
+          ctx.moveTo(0, -9.5);
+          ctx.lineTo(0, 10.5);
+          ctx.moveTo(-7, 0);
+          ctx.lineTo(7, 0);
+          ctx.strokeStyle = rgbCss([51, 65, 85], 0.35);
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+          ctx.restore();
         }
       }
 
@@ -877,7 +1024,264 @@ const DualSkyBackground: React.FC = () => {
         }
       }
 
-      // 5. Floating ground motes (dew glints in Pancaroba I, golden dust in Kemarau, kapok wisps in Pancaroba II)
+      // 5. Foreground Cartoony Seasonal Accents anchored in footer turf (kept clear of bottom-right dock pills)
+      // 5a. Transition I (bloom): tropical mini wildflowers swaying along grass line
+      if (bloomW > 0.08) {
+        const flowerAnchors =
+          canvas.width < 640
+            ? [
+                { xRatio: 0.12, h: 17, kind: 0 },
+                { xRatio: 0.33, h: 20, kind: 1 },
+                { xRatio: 0.56, h: 16, kind: 2 },
+              ]
+            : [
+                { xRatio: 0.09, h: 18, kind: 0 },
+                { xRatio: 0.25, h: 22, kind: 1 },
+                { xRatio: 0.41, h: 17, kind: 2 },
+                { xRatio: 0.56, h: 21, kind: 0 },
+                { xRatio: 0.68, h: 19, kind: 1 },
+                { xRatio: 0.78, h: 17, kind: 2 },
+              ];
+        const stemColor = mixRgb([56, 142, 86], [42, 98, 72], nightFactor);
+        const outlineColor = mixRgb([51, 65, 85], [30, 41, 59], nightFactor);
+        const petalPalettes: RgbTuple[] = [
+          mixRgb([255, 255, 255], [203, 213, 225], nightFactor),
+          mixRgb([125, 211, 252], [147, 197, 253], nightFactor),
+          mixRgb([251, 207, 232], [216, 180, 254], nightFactor),
+        ];
+        const centerColor = mixRgb([250, 204, 21], [234, 179, 8], nightFactor);
+
+        for (let i = 0; i < flowerAnchors.length; i++) {
+          const fl = flowerAnchors[i]!;
+          if (fl.xRatio > safeRightRatio) continue;
+          const fx = fl.xRatio * canvas.width;
+          const fyBase = bottomY + 3;
+          const sway = Math.sin(t * 0.002 + i * 1.4) * 2.4 + skyState.windBoost * 2.4;
+          const headX = fx + sway;
+          const headY = fyBase - fl.h;
+
+          ctx.save();
+          ctx.globalAlpha = bloomW * lerp(0.95, 0.85, nightFactor);
+
+          // Curved green stem
+          ctx.beginPath();
+          ctx.moveTo(fx, fyBase);
+          ctx.quadraticCurveTo(fx + sway * 0.35, fyBase - fl.h * 0.52, headX, headY);
+          ctx.strokeStyle = rgbCss(stemColor);
+          ctx.lineWidth = 1.6;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          // 5 cartoon petals
+          const petalRgb = petalPalettes[fl.kind % petalPalettes.length]!;
+          for (let p = 0; p < 5; p++) {
+            const ang = (p / 5) * Math.PI * 2 + sway * 0.04;
+            const px = headX + Math.cos(ang) * 3.5;
+            const py = headY + Math.sin(ang) * 3.5;
+            ctx.beginPath();
+            ctx.arc(px, py, 2.35, 0, Math.PI * 2);
+            ctx.fillStyle = rgbCss(petalRgb);
+            ctx.fill();
+            ctx.strokeStyle = rgbCss(outlineColor, 0.55);
+            ctx.lineWidth = 0.75;
+            ctx.stroke();
+          }
+
+          // Warm flower center
+          ctx.beginPath();
+          ctx.arc(headX, headY, 2.1, 0, Math.PI * 2);
+          ctx.fillStyle = rgbCss(centerColor);
+          ctx.fill();
+          ctx.strokeStyle = rgbCss(outlineColor, 0.7);
+          ctx.lineWidth = 0.75;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // 5b. Dry Season (dry): mini cartoon sunflowers + cozy glowing night garden bollard lights
+      if (dryW > 0.08) {
+        const sunStemRgb = mixRgb([101, 138, 62], [58, 86, 52], nightFactor);
+        const sunPetalRgb = mixRgb([250, 204, 21], [190, 148, 52], nightFactor);
+        const sunCoreRgb = mixRgb([120, 53, 15], [69, 34, 16], nightFactor);
+        const sunOutline = mixRgb([51, 65, 85], [30, 41, 59], nightFactor);
+        const sunflowerSpots = [
+          { xRatio: 0.105, h: 19 },
+          { xRatio: 0.45, h: 17 },
+          { xRatio: Math.min(0.68, safeRightRatio - 0.08), h: 21 },
+        ].filter((s) => (canvas.width >= 640 || s.xRatio < 0.52) && s.xRatio <= safeRightRatio);
+
+        for (let i = 0; i < sunflowerSpots.length; i++) {
+          const sf = sunflowerSpots[i]!;
+          const sx = sf.xRatio * canvas.width;
+          const syBase = bottomY + 3;
+          const sway = Math.sin(t * 0.0017 + i * 2.0) * 1.4 + skyState.windBoost * 1.8;
+          const hx = sx + sway;
+          const hy = syBase - sf.h;
+
+          ctx.save();
+          ctx.globalAlpha = dryW * lerp(0.95, 0.85, nightFactor);
+
+          ctx.beginPath();
+          ctx.moveTo(sx, syBase);
+          ctx.quadraticCurveTo(sx + sway * 0.35, syBase - sf.h * 0.5, hx, hy);
+          ctx.strokeStyle = rgbCss(sunStemRgb);
+          ctx.lineWidth = 1.8;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          // Small side leaf
+          ctx.beginPath();
+          ctx.ellipse(sx + sway * 0.4 + 3.2, syBase - sf.h * 0.44, 3.6, 1.7, -0.35, 0, Math.PI * 2);
+          ctx.fillStyle = rgbCss(sunStemRgb);
+          ctx.fill();
+
+          // 8 sunflower petals
+          for (let p = 0; p < 8; p++) {
+            const ang = (p / 8) * Math.PI * 2;
+            const px = hx + Math.cos(ang) * 4.4;
+            const py = hy + Math.sin(ang) * 4.4;
+            ctx.beginPath();
+            ctx.ellipse(px, py, 2.7, 1.65, ang, 0, Math.PI * 2);
+            ctx.fillStyle = rgbCss(sunPetalRgb);
+            ctx.fill();
+            ctx.strokeStyle = rgbCss(sunOutline, 0.45);
+            ctx.lineWidth = 0.65;
+            ctx.stroke();
+          }
+
+          ctx.beginPath();
+          ctx.arc(hx, hy, 2.7, 0, Math.PI * 2);
+          ctx.fillStyle = rgbCss(sunCoreRgb);
+          ctx.fill();
+          ctx.strokeStyle = rgbCss(sunOutline, 0.7);
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Cozy warm amber miniature garden lights nestled along pebbles at Night
+        if (nightFactor > 0.18) {
+          const lampGlowScale = ((nightFactor - 0.18) / 0.82) * dryW;
+          const lampSpots = [0.16, 0.56, Math.min(0.74, safeRightRatio - 0.03)].filter(
+            (r) => (canvas.width >= 640 || r < 0.6) && r <= safeRightRatio
+          );
+          for (let i = 0; i < lampSpots.length; i++) {
+            const lx = lampSpots[i]! * canvas.width;
+            const lyBase = bottomY + 3;
+            const capY = lyBase - 16;
+            const pulse = prefersReducedMotion ? 0.9 : 0.82 + 0.18 * Math.sin(t * 0.0028 + i * 2.1);
+            const alpha = lampGlowScale * pulse;
+
+            ctx.save();
+            // Warm ground pool + bulb halo
+            const halo = ctx.createRadialGradient(lx, capY, 1, lx, capY + 4, 24);
+            halo.addColorStop(0, rgbCss([254, 240, 138], 0.55 * alpha));
+            halo.addColorStop(0.45, rgbCss([251, 191, 36], 0.22 * alpha));
+            halo.addColorStop(1, rgbCss([251, 191, 36], 0));
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(lx, capY + 4, 24, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Dark sleek miniature post
+            ctx.beginPath();
+            ctx.moveTo(lx, lyBase);
+            ctx.lineTo(lx, capY + 2);
+            ctx.strokeStyle = rgbCss([51, 65, 85], alpha);
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            // Glowing bulb & small cap hat
+            ctx.beginPath();
+            ctx.arc(lx, capY + 1, 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = rgbCss([254, 249, 195], Math.min(1, alpha * 1.1));
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(lx, capY - 1, 3.8, Math.PI, 0);
+            ctx.closePath();
+            ctx.fillStyle = rgbCss([30, 41, 59], alpha);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+      }
+
+      // 5c. Transition II (autumn): 2 origami paper pinwheels spinning with wind speed
+      if (windW > 0.08) {
+        const pinwheelSpots =
+          canvas.width < 640
+            ? [{ xRatio: 0.16, h: 22, scale: 0.85 }]
+            : [
+                { xRatio: 0.155, h: 26, scale: 1 },
+                { xRatio: Math.min(0.75, safeRightRatio - 0.04), h: 22, scale: 0.82 },
+              ];
+        const postRgb = mixRgb([120, 86, 58], [92, 70, 52], nightFactor);
+        const outlineRgb = mixRgb([51, 65, 85], [30, 41, 59], nightFactor);
+        const bladeA = mixRgb([251, 146, 60], [217, 119, 6], nightFactor);
+        const bladeB = mixRgb([254, 243, 199], [226, 204, 152], nightFactor);
+
+        for (let i = 0; i < pinwheelSpots.length; i++) {
+          const pw = pinwheelSpots[i]!;
+          if (pw.xRatio > safeRightRatio) continue;
+          const px = pw.xRatio * canvas.width;
+          const pyBase = bottomY + 3;
+          const windBend = 2.6 + Math.sin(t * 0.004 + i * 1.5) * 1.4 + skyState.windBoost * 2.5;
+          const hubX = px + windBend;
+          const hubY = pyBase - pw.h;
+
+          ctx.save();
+          ctx.globalAlpha = windW * lerp(0.95, 0.9, nightFactor);
+
+          // Wooden stick anchored in grass
+          ctx.beginPath();
+          ctx.moveTo(px, pyBase);
+          ctx.quadraticCurveTo(px + windBend * 0.35, pyBase - pw.h * 0.5, hubX, hubY);
+          ctx.strokeStyle = rgbCss(postRgb);
+          ctx.lineWidth = 2;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          // Spinning 4-blade paper pinwheel head
+          ctx.translate(hubX, hubY);
+          ctx.scale(pw.scale, pw.scale);
+          ctx.rotate(pinwheelAngle + i * 0.8);
+          ctx.lineJoin = 'round';
+
+          for (let bIdx = 0; bIdx < 4; bIdx++) {
+            ctx.save();
+            ctx.rotate((bIdx * Math.PI) / 2);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(6.5, -3.5, 9.5, -8.5);
+            ctx.lineTo(1.2, -9.5);
+            ctx.closePath();
+            ctx.fillStyle = rgbCss(bIdx % 2 === 0 ? bladeA : bladeB);
+            ctx.fill();
+            ctx.strokeStyle = rgbCss(outlineRgb, 0.82);
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Center pin (subtle warm amber glow at night)
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
+          ctx.fillStyle = rgbCss(
+            nightFactor > 0.35 ? [254, 240, 138] : [255, 255, 255]
+          );
+          ctx.fill();
+          ctx.strokeStyle = rgbCss(outlineRgb, 0.85);
+          ctx.lineWidth = 0.95;
+          ctx.stroke();
+
+          ctx.restore();
+        }
+      }
+
+      // 6. Floating ground motes (dew glints in Transition I, golden dust in Dry, kapok parachutes in Transition II)
       const moteSum = Math.max(0.001, bloomW + dryW + windW);
       const moteDayRgb: [number, number, number] = [
         (240 * bloomW + 251 * dryW + 255 * windW) / moteSum,
@@ -898,10 +1302,36 @@ const DualSkyBackground: React.FC = () => {
         const pulse = prefersReducedMotion ? 0.8 : 0.55 + 0.45 * Math.sin(t * 0.0035 + m.phase);
         const alpha = m.opacity * Math.min(1, totalNonRain) * pulse * lerp(0.95, 0.68, nightFactor);
 
-        ctx.beginPath();
-        ctx.fillStyle = rgbCss(moteRgb, alpha);
-        ctx.arc(mx, my, m.radius * (windW > 0.3 ? 1.15 : 1), 0, Math.PI * 2);
-        ctx.fill();
+        if (windW > 0.25 && i % 3 === 0) {
+          // Delicate kapok / dandelion parachute wisps drifting in Transition II gusts
+          const tilt = Math.sin(t * 0.003 + m.phase) * 0.35 + 0.22;
+          ctx.save();
+          ctx.translate(mx, my);
+          ctx.rotate(tilt);
+          ctx.strokeStyle = rgbCss(moteRgb, Math.min(1, alpha * 1.1));
+          ctx.lineWidth = 0.9;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, 4.2);
+          ctx.moveTo(0, 0);
+          ctx.lineTo(-2.6, -2.4);
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, -3.1);
+          ctx.moveTo(0, 0);
+          ctx.lineTo(2.6, -2.4);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 4.4, 0.95, 0, Math.PI * 2);
+          ctx.fillStyle = rgbCss(moteRgb, alpha);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          ctx.beginPath();
+          ctx.fillStyle = rgbCss(moteRgb, alpha);
+          ctx.arc(mx, my, m.radius * (windW > 0.3 ? 1.15 : 1), 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         if (!prefersReducedMotion && dt > 0) {
           const horizMult = (bloomW * 0.55 + dryW * 0.45 + windW * 3.8) / moteSum;
@@ -1135,6 +1565,7 @@ const DualSkyBackground: React.FC = () => {
         nightFactor += (targetNight - nightFactor) * step;
         dayFactor += (targetDay - dayFactor) * step;
         stepSkyState(skyState, targetPreset, step, weatherTarget);
+        pinwheelAngle = (pinwheelAngle + dt * (0.042 + skyState.windBoost * 0.068)) % (Math.PI * 2);
       }
 
       // Update accumulated seasonal water pool level & resolve footer horizon geometry early
