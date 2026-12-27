@@ -331,7 +331,7 @@ export default function Project({
             src={imageUrl}
             alt={title}
             fill
-            sizes="(max-width: 640px) 84vw, (max-width: 1024px) 50vw, 33vw"
+            sizes="(max-width: 768px) 100vw, 672px"
             unoptimized={isUnoptimizedImage(imageUrl)}
             className="object-cover object-top group-hover:scale-[1.04] transition-transform duration-500"
             quality={85}

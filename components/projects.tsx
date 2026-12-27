@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import SectionHeading from './section-heading';
 import Project, {
@@ -16,10 +17,45 @@ import { BsCheckCircleFill, BsChevronLeft, BsChevronRight, BsStars, BsX } from '
 import { FiLayers } from 'react-icons/fi';
 import type { ProjectItem } from '@/lib/projects';
 
+function ModalBannerImage({ src, alt }: { src: NonNullable<ProjectItem['imageUrl']>; alt: string }) {
+  const [loaded, setLoaded] = useState(false);
+
+  const handleImgRef = useCallback((el: HTMLImageElement | null) => {
+    if (el && el.complete && el.naturalWidth > 0) {
+      setLoaded(true);
+    }
+  }, []);
+
+  return (
+    <div className="relative w-full h-48 sm:h-64 bg-gray-100 dark:bg-slate-900/90 border-b border-black/5 dark:border-white/10 overflow-hidden">
+      {!loaded && (
+        <div
+          className="absolute inset-0 bg-gradient-to-br from-gray-100 via-gray-50 to-slate-100 dark:from-slate-900 dark:via-slate-800/70 dark:to-slate-900 animate-pulse"
+          aria-hidden="true"
+        />
+      )}
+      <Image
+        ref={handleImgRef}
+        src={src}
+        alt={alt}
+        fill
+        sizes="(max-width: 768px) 100vw, 672px"
+        unoptimized={isUnoptimizedImage(src)}
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+        className={`object-contain p-2 sm:p-3 transition-opacity duration-200 ${
+          loaded ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
+    </div>
+  );
+}
+
 export default function Projects({ projects }: { projects: ProjectItem[] }) {
   const { ref } = useSectionInView('#projects');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
+  const [isMounted, setIsMounted] = useState(false);
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
   const [activeDotIndex, setActiveDotIndex] = useState(0);
@@ -32,6 +68,10 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const modalBodyRef = useRef<HTMLDivElement>(null);
   const isModalOpen = Boolean(activeProject);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const categories = useMemo(() => {
     const unique = Array.from(new Set(projects.map((p) => (p.category || 'Featured').trim()).filter(Boolean)));
@@ -111,35 +151,24 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
 
     const html = document.documentElement;
     const body = document.body;
-    const savedScrollY = window.scrollY;
-    const hadScrollSmooth = html.classList.contains('!scroll-smooth');
-    const scrollbarWidth = Math.max(0, window.innerWidth - html.clientWidth);
+    const prevClientWidth = html.clientWidth;
 
     const prevHtmlOverflow = html.style.overflow;
-    const prevHtmlHeight = html.style.height;
     const prevHtmlOverscroll = html.style.overscrollBehavior;
-    const prevBodyPosition = body.style.position;
-    const prevBodyTop = body.style.top;
-    const prevBodyLeft = body.style.left;
-    const prevBodyRight = body.style.right;
-    const prevBodyWidth = body.style.width;
+    const prevHtmlPaddingRight = html.style.paddingRight;
     const prevBodyOverflow = body.style.overflow;
     const prevBodyOverscroll = body.style.overscrollBehavior;
-    const prevBodyPaddingRight = body.style.paddingRight;
 
+    // Lock scrolling without toggling body position:fixed or html height:100%,
+    // preventing scrollY jumps, StarryBackground canvas shifts, and header/nav flicker.
     html.style.overflow = 'hidden';
-    html.style.height = '100%';
     html.style.overscrollBehavior = 'none';
-    body.style.position = 'fixed';
-    body.style.top = `-${savedScrollY}px`;
-    body.style.left = '0';
-    body.style.right = '0';
-    body.style.width = '100%';
+    const layoutWidthShift = Math.max(0, html.clientWidth - prevClientWidth);
+    if (layoutWidthShift > 0) {
+      html.style.paddingRight = `${layoutWidthShift}px`;
+    }
     body.style.overflow = 'hidden';
     body.style.overscrollBehavior = 'none';
-    if (scrollbarWidth > 0) {
-      body.style.paddingRight = `${scrollbarWidth}px`;
-    }
 
     let touchStartY = 0;
 
@@ -198,27 +227,11 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
       document.removeEventListener('touchstart', onTouchStart);
       document.removeEventListener('touchmove', preventBackgroundTouchMove);
 
-      if (hadScrollSmooth) {
-        html.classList.remove('!scroll-smooth');
-      }
       html.style.overflow = prevHtmlOverflow;
-      html.style.height = prevHtmlHeight;
       html.style.overscrollBehavior = prevHtmlOverscroll;
-      body.style.position = prevBodyPosition;
-      body.style.top = prevBodyTop;
-      body.style.left = prevBodyLeft;
-      body.style.right = prevBodyRight;
-      body.style.width = prevBodyWidth;
+      html.style.paddingRight = prevHtmlPaddingRight;
       body.style.overflow = prevBodyOverflow;
       body.style.overscrollBehavior = prevBodyOverscroll;
-      body.style.paddingRight = prevBodyPaddingRight;
-
-      window.scrollTo({ top: savedScrollY, left: 0, behavior: 'instant' as ScrollBehavior });
-      if (hadScrollSmooth) {
-        requestAnimationFrame(() => {
-          html.classList.add('!scroll-smooth');
-        });
-      }
     };
   }, [isModalOpen]);
 
@@ -442,55 +455,57 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
         </div>
       )}
 
-      {/* Details Modal */}
-      <AnimatePresence>
-        {activeProject && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setActiveProject(null)}
-            className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-2 sm:p-6 overscroll-none touch-none"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 16 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 16 }}
-              transition={{ duration: 0.2 }}
-              onClick={(e) => e.stopPropagation()}
-              role="dialog"
-              aria-modal="true"
-              aria-label={activeProject.title}
-              className="relative flex flex-col w-full max-w-2xl max-h-[90dvh] sm:max-h-[86vh] overflow-hidden rounded-2xl bg-white dark:bg-gray-950 border border-black/10 dark:border-white/15 shadow-2xl overscroll-contain touch-auto"
-            >
-              {/* Close Button */}
-              <button
-                type="button"
+      {/* Details Modal rendered in a top-level portal to prevent section/canvas compositor flicker */}
+      {isMounted &&
+        createPortal(
+          <AnimatePresence>
+            {activeProject && (
+              <motion.div
+                key="project-modal-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18, ease: 'easeOut' }}
                 onClick={() => setActiveProject(null)}
-                aria-label="Close project details"
-                className="absolute top-3 right-3 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full bg-gray-900/80 text-white hover:bg-gray-900 backdrop-blur-md ring-1 ring-white/20 shadow-lg transition"
+                style={{ willChange: 'opacity' }}
+                className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center bg-slate-950/70 dark:bg-black/80 p-2 sm:p-6 overscroll-none touch-none"
               >
-                <BsX className="text-xl" />
-              </button>
+                <motion.div
+                  key="project-modal-dialog"
+                  initial={{ opacity: 0, scale: 0.97, y: 10 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.98, y: 6 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  onClick={(e) => e.stopPropagation()}
+                  style={{ willChange: 'transform, opacity' }}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={activeProject.title}
+                  className="relative flex flex-col w-full max-w-2xl max-h-[90dvh] sm:max-h-[86vh] overflow-hidden rounded-2xl bg-white dark:bg-gray-950 border border-black/10 dark:border-white/15 shadow-2xl overscroll-contain touch-auto"
+                >
+                  {/* Close Button */}
+                  <button
+                    type="button"
+                    onClick={() => setActiveProject(null)}
+                    aria-label="Close project details"
+                    className="absolute top-3 right-3 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full bg-gray-900/85 text-white hover:bg-gray-900 ring-1 ring-white/20 shadow-lg transition"
+                  >
+                    <BsX className="text-xl" />
+                  </button>
 
-              {/* Scrollable Content */}
-              <div
-                ref={modalBodyRef}
-                tabIndex={-1}
-                className="flex-1 overflow-y-auto overscroll-contain no-scrollbar touch-pan-y focus:outline-none"
-              >
-                {activeProject.imageUrl ? (
-                  <div className="relative w-full h-48 sm:h-64 bg-gray-100 dark:bg-slate-900/90 border-b border-black/5 dark:border-white/10">
-                    <Image
-                      src={activeProject.imageUrl}
-                      alt={activeProject.title}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 672px"
-                      unoptimized={isUnoptimizedImage(activeProject.imageUrl)}
-                      className="object-contain p-2 sm:p-3"
-                    />
-                  </div>
-                ) : (
+                  {/* Scrollable Content */}
+                  <div
+                    ref={modalBodyRef}
+                    tabIndex={-1}
+                    className="flex-1 overflow-y-auto overscroll-contain no-scrollbar touch-pan-y outline-none focus:outline-none"
+                  >
+                    {activeProject.imageUrl ? (
+                      <ModalBannerImage
+                        key={activeProject.id}
+                        src={activeProject.imageUrl}
+                        alt={activeProject.title}
+                      />
+                    ) : (
                   <div
                     className={[
                       'relative p-5 sm:p-6 pr-14 overflow-hidden bg-gradient-to-br border-b border-black/5 dark:border-white/10',
@@ -611,7 +626,7 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
               </div>
 
               {/* Pinned Footer with External Links + Prev/Next Modal Navigation */}
-              <div className="shrink-0 px-5 sm:px-7 py-3.5 sm:py-4 border-t border-black/10 dark:border-white/10 bg-gray-50/90 dark:bg-gray-900/95 backdrop-blur flex flex-wrap items-center justify-between gap-3">
+              <div className="shrink-0 px-5 sm:px-7 py-3.5 sm:py-4 border-t border-black/10 dark:border-white/10 bg-gray-50 dark:bg-gray-900 flex flex-wrap items-center justify-between gap-3">
                 <ProjectActionLinks
                   linkUrl={activeProject.linkUrl}
                   repoUrl={activeProject.repoUrl}
@@ -656,10 +671,12 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
                   </button>
                 </div>
               </div>
-            </motion.div>
-          </motion.div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
         )}
-      </AnimatePresence>
     </section>
   );
 }

@@ -26,6 +26,7 @@ html {
   background-color: var(--sky-bg-bottom);
   color-scheme: light;
   overflow-x: clip;
+  scrollbar-gutter: stable;
   max-width: 100%;
 }
 
