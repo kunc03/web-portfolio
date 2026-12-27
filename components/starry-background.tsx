@@ -1025,76 +1025,172 @@ const DualSkyBackground: React.FC = () => {
       }
 
       // 5. Foreground Cartoony Seasonal Accents anchored in footer turf (kept clear of bottom-right dock pills)
-      // 5a. Transition I (bloom): tropical mini wildflowers swaying along grass line
+      // 5a. Transition I (bloom): cute post-rain cartoon mushrooms (soft bioluminescence at night) & fresh clover sprouts
       if (bloomW > 0.08) {
-        const flowerAnchors =
+        const outlineColor = mixRgb([51, 65, 85], [30, 41, 59], nightFactor);
+        const stalkColor = mixRgb([254, 249, 239], [198, 212, 228], nightFactor);
+        const spotDayRgb: RgbTuple = [255, 253, 248];
+        const spotGlowRgb: RgbTuple = [167, 243, 208];
+
+        const drawCartoonMushroom = (
+          mx: number,
+          myBase: number,
+          scale: number,
+          variant: 'coral' | 'amber' | 'mint',
+          idx: number
+        ) => {
+          const capDay: RgbTuple =
+            variant === 'coral'
+              ? [248, 113, 113]
+              : variant === 'amber'
+                ? [251, 146, 60]
+                : [56, 189, 248];
+          const capNight: RgbTuple =
+            variant === 'coral'
+              ? [190, 92, 118]
+              : variant === 'amber'
+                ? [180, 114, 72]
+                : [45, 165, 185];
+          const capRgb = mixRgb(capDay, capNight, nightFactor);
+          const dotRgb = mixRgb(spotDayRgb, spotGlowRgb, nightFactor);
+          const capW = 9.5 * scale;
+          const capH = 7.4 * scale;
+          const stalkH = 9.5 * scale;
+          const capBaseY = myBase - stalkH + 2 * scale;
+
+          ctx.save();
+          ctx.globalAlpha = bloomW * lerp(0.96, 0.92, nightFactor);
+
+          // Soft bioluminescent aura around damp rain mushrooms at night
+          if (nightFactor > 0.22) {
+            const pulse = prefersReducedMotion ? 0.9 : 0.8 + 0.2 * Math.sin(t * 0.0025 + idx * 1.7);
+            const nightGlow = ((nightFactor - 0.22) / 0.78) * bloomW * pulse;
+            const halo = ctx.createRadialGradient(mx, capBaseY - capH * 0.35, 1, mx, capBaseY - capH * 0.2, 22 * scale);
+            halo.addColorStop(0, rgbCss(spotGlowRgb, 0.34 * nightGlow));
+            halo.addColorStop(1, rgbCss(spotGlowRgb, 0));
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(mx, capBaseY - capH * 0.2, 22 * scale, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Plump cream cartoon stem
+          ctx.beginPath();
+          ctx.moveTo(mx - 2.3 * scale, capBaseY - 0.5);
+          ctx.quadraticCurveTo(mx - 3.3 * scale, myBase, mx - 2.8 * scale, myBase);
+          ctx.lineTo(mx + 2.8 * scale, myBase);
+          ctx.quadraticCurveTo(mx + 3.3 * scale, myBase, mx + 2.3 * scale, capBaseY - 0.5);
+          ctx.closePath();
+          ctx.fillStyle = rgbCss(stalkColor);
+          ctx.fill();
+          ctx.strokeStyle = rgbCss(outlineColor, 0.82);
+          ctx.lineWidth = 1.05;
+          ctx.stroke();
+
+          // Rounded umbrella cap
+          ctx.beginPath();
+          ctx.moveTo(mx - capW, capBaseY);
+          ctx.quadraticCurveTo(mx - capW * 0.9, capBaseY - capH * 1.15, mx, capBaseY - capH * 1.25);
+          ctx.quadraticCurveTo(mx + capW * 0.9, capBaseY - capH * 1.15, mx + capW, capBaseY);
+          ctx.quadraticCurveTo(mx, capBaseY + 1.8 * scale, mx - capW, capBaseY);
+          ctx.closePath();
+          ctx.fillStyle = rgbCss(capRgb);
+          ctx.fill();
+          ctx.strokeStyle = rgbCss(outlineColor, 0.9);
+          ctx.lineWidth = 1.2;
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+
+          // Cute cartoon spots on cap
+          const spots = [
+            { dx: -4.2 * scale, dy: -capH * 0.48, r: 1.55 * scale },
+            { dx: 0.4 * scale, dy: -capH * 0.82, r: 1.8 * scale },
+            { dx: 4.5 * scale, dy: -capH * 0.42, r: 1.45 * scale },
+          ];
+          ctx.fillStyle = rgbCss(dotRgb, lerp(0.92, 0.96, nightFactor));
+          for (let s = 0; s < spots.length; s++) {
+            const sp = spots[s]!;
+            ctx.beginPath();
+            ctx.arc(mx + sp.dx, capBaseY + sp.dy, sp.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        };
+
+        const mushroomClusters: Array<{
+          xRatio: number;
+          scale: number;
+          variant: 'coral' | 'amber' | 'mint';
+          hasBaby: boolean;
+        }> =
           canvas.width < 640
             ? [
-                { xRatio: 0.12, h: 17, kind: 0 },
-                { xRatio: 0.33, h: 20, kind: 1 },
-                { xRatio: 0.56, h: 16, kind: 2 },
+                { xRatio: 0.14, scale: 0.95, variant: 'coral', hasBaby: true },
+                { xRatio: 0.52, scale: 0.88, variant: 'mint', hasBaby: false },
               ]
             : [
-                { xRatio: 0.09, h: 18, kind: 0 },
-                { xRatio: 0.25, h: 22, kind: 1 },
-                { xRatio: 0.41, h: 17, kind: 2 },
-                { xRatio: 0.56, h: 21, kind: 0 },
-                { xRatio: 0.68, h: 19, kind: 1 },
-                { xRatio: 0.78, h: 17, kind: 2 },
+                { xRatio: 0.11, scale: 1.05, variant: 'coral', hasBaby: true },
+                { xRatio: 0.47, scale: 0.95, variant: 'amber', hasBaby: false },
+                { xRatio: Math.min(0.73, safeRightRatio - 0.04), scale: 1.0, variant: 'mint', hasBaby: true },
               ];
-        const stemColor = mixRgb([56, 142, 86], [42, 98, 72], nightFactor);
-        const outlineColor = mixRgb([51, 65, 85], [30, 41, 59], nightFactor);
-        const petalPalettes: RgbTuple[] = [
-          mixRgb([255, 255, 255], [203, 213, 225], nightFactor),
-          mixRgb([125, 211, 252], [147, 197, 253], nightFactor),
-          mixRgb([251, 207, 232], [216, 180, 254], nightFactor),
-        ];
-        const centerColor = mixRgb([250, 204, 21], [234, 179, 8], nightFactor);
 
-        for (let i = 0; i < flowerAnchors.length; i++) {
-          const fl = flowerAnchors[i]!;
-          if (fl.xRatio > safeRightRatio) continue;
-          const fx = fl.xRatio * canvas.width;
-          const fyBase = bottomY + 3;
-          const sway = Math.sin(t * 0.002 + i * 1.4) * 2.4 + skyState.windBoost * 2.4;
-          const headX = fx + sway;
-          const headY = fyBase - fl.h;
+        for (let i = 0; i < mushroomClusters.length; i++) {
+          const mc = mushroomClusters[i]!;
+          if (mc.xRatio > safeRightRatio) continue;
+          const baseX = mc.xRatio * canvas.width;
+          drawCartoonMushroom(baseX, bottomY + 3, mc.scale, mc.variant, i);
+          if (mc.hasBaby) {
+            drawCartoonMushroom(
+              baseX + 12 * mc.scale,
+              bottomY + 3,
+              mc.scale * 0.62,
+              mc.variant === 'coral' ? 'amber' : 'coral',
+              i + 5
+            );
+          }
+        }
+
+        // Fresh lush clover leaf sprouts (no flowers, pure dewy foliage)
+        const leafRgb = mixRgb([52, 198, 128], [38, 126, 92], nightFactor);
+        const leafHighlightRgb = mixRgb([167, 243, 208], [94, 185, 148], nightFactor);
+        const cloverSpots = (canvas.width < 640 ? [0.34] : [0.29, 0.61]).filter(
+          (r) => r <= safeRightRatio
+        );
+        for (let i = 0; i < cloverSpots.length; i++) {
+          const cx = cloverSpots[i]! * canvas.width;
+          const cyBase = bottomY + 3;
+          const sway = Math.sin(t * 0.0021 + i * 1.8) * 1.8 + skyState.windBoost * 2.1;
+          const topX = cx + sway;
+          const topY = cyBase - 14;
 
           ctx.save();
           ctx.globalAlpha = bloomW * lerp(0.95, 0.85, nightFactor);
 
-          // Curved green stem
           ctx.beginPath();
-          ctx.moveTo(fx, fyBase);
-          ctx.quadraticCurveTo(fx + sway * 0.35, fyBase - fl.h * 0.52, headX, headY);
-          ctx.strokeStyle = rgbCss(stemColor);
+          ctx.moveTo(cx, cyBase);
+          ctx.quadraticCurveTo(cx + sway * 0.35, cyBase - 7, topX, topY);
+          ctx.strokeStyle = rgbCss(leafRgb);
           ctx.lineWidth = 1.6;
           ctx.lineCap = 'round';
           ctx.stroke();
 
-          // 5 cartoon petals
-          const petalRgb = petalPalettes[fl.kind % petalPalettes.length]!;
-          for (let p = 0; p < 5; p++) {
-            const ang = (p / 5) * Math.PI * 2 + sway * 0.04;
-            const px = headX + Math.cos(ang) * 3.5;
-            const py = headY + Math.sin(ang) * 3.5;
+          const leaves = [
+            { ang: -Math.PI * 0.82, rx: 4.1, ry: 2.8 },
+            { ang: -Math.PI * 0.5, rx: 4.2, ry: 2.9 },
+            { ang: -Math.PI * 0.18, rx: 4.1, ry: 2.8 },
+          ];
+          for (let l = 0; l < leaves.length; l++) {
+            const lf = leaves[l]!;
+            const lx = topX + Math.cos(lf.ang) * 3.4;
+            const ly = topY + Math.sin(lf.ang) * 3.2;
             ctx.beginPath();
-            ctx.arc(px, py, 2.35, 0, Math.PI * 2);
-            ctx.fillStyle = rgbCss(petalRgb);
+            ctx.ellipse(lx, ly, lf.rx, lf.ry, lf.ang, 0, Math.PI * 2);
+            ctx.fillStyle = rgbCss(l === 1 ? leafHighlightRgb : leafRgb);
             ctx.fill();
-            ctx.strokeStyle = rgbCss(outlineColor, 0.55);
+            ctx.strokeStyle = rgbCss(outlineColor, 0.6);
             ctx.lineWidth = 0.75;
             ctx.stroke();
           }
-
-          // Warm flower center
-          ctx.beginPath();
-          ctx.arc(headX, headY, 2.1, 0, Math.PI * 2);
-          ctx.fillStyle = rgbCss(centerColor);
-          ctx.fill();
-          ctx.strokeStyle = rgbCss(outlineColor, 0.7);
-          ctx.lineWidth = 0.75;
-          ctx.stroke();
           ctx.restore();
         }
       }
