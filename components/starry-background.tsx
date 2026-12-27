@@ -725,7 +725,7 @@ const DualSkyBackground: React.FC = () => {
         ctx.lineTo(canvas.width, bottomY - 2);
         ctx.stroke();
 
-        // Shallow morning dew puddle + subtle micro rainbow ribbon on daylight left flank
+        // Shallow morning dew puddle on left flank
         const dewPuddleX = Math.min(canvas.width * 0.21, canvas.width * safeRightRatio * 0.34);
         const dewPuddleRx = canvas.width < 640 ? 44 : 74;
         const dewPuddleY = bottomY - 1.5;
@@ -741,22 +741,6 @@ const DualSkyBackground: React.FC = () => {
         ctx.strokeStyle = rgbCss(sheenRgb, lerp(0.52, 0.32, nightFactor) * bloomW);
         ctx.lineWidth = 1.1;
         ctx.stroke();
-
-        if (nightFactor < 0.65 && canvas.width >= 640) {
-          const bowAlpha = (1 - nightFactor / 0.65) * bloomW * 0.24;
-          const bowColors: RgbTuple[] = [
-            [125, 211, 252],
-            [249, 168, 212],
-            [253, 224, 71],
-          ];
-          for (let r = 0; r < bowColors.length; r++) {
-            ctx.beginPath();
-            ctx.arc(dewPuddleX - 18, bottomY - 1, 34 - r * 3.2, Math.PI * 1.16, Math.PI * 1.84);
-            ctx.strokeStyle = rgbCss(bowColors[r]!, bowAlpha);
-            ctx.lineWidth = 2.2;
-            ctx.stroke();
-          }
-        }
       }
 
       // 2. Dry Season (dry): warm golden horizon shimmer + garden pebbles
