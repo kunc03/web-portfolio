@@ -23,9 +23,21 @@ export default function Contact({
   const [senderEmail, setSenderEmail] = useState('');
   const [message, setMessage] = useState('');
   const [copied, setCopied] = useState(false);
+  const [deliveryStatus, setDeliveryStatus] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
 
   const isFormFilled = useMemo(() => {
     return senderEmail.trim().length > 0 && message.trim().length > 0;
+  }, [message, senderEmail]);
+
+  const mailtoFallbackHref = useMemo(() => {
+    const subject = encodeURIComponent(
+      senderEmail.trim() ? `Portfolio inquiry (${senderEmail.trim()})` : 'Portfolio inquiry'
+    );
+    const body = encodeURIComponent(message.trim());
+    return `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
   }, [message, senderEmail]);
 
   async function handleCopyEmail() {
@@ -153,16 +165,20 @@ export default function Contact({
           <form
             className="flex flex-col gap-4 h-full"
             action={async (formData) => {
-              const { error } = await sendEmail(formData);
+              setDeliveryStatus(null);
+              const res = await sendEmail(formData);
 
-              if (error) {
-                toast.error(error);
+              if (res?.error) {
+                setDeliveryStatus({ type: 'error', text: res.error });
+                toast.error(res.error);
                 return;
               }
 
               setSenderEmail('');
               setMessage('');
-              toast.success('Thanks! Your message has been sent successfully.', {
+              const okText = 'Thanks! Your message has been sent successfully.';
+              setDeliveryStatus({ type: 'success', text: okText });
+              toast.success(okText, {
                 duration: 5000,
               });
             }}
@@ -180,7 +196,10 @@ export default function Contact({
                 required
                 maxLength={500}
                 placeholder="name@company.com"
-                onChange={(e) => setSenderEmail(e.currentTarget.value)}
+                onChange={(e) => {
+                  setSenderEmail(e.currentTarget.value);
+                  if (deliveryStatus) setDeliveryStatus(null);
+                }}
               />
             </div>
 
@@ -196,9 +215,34 @@ export default function Contact({
                 required
                 maxLength={5000}
                 placeholder="Tell me about the role, project scope, or timeline..."
-                onChange={(e) => setMessage(e.currentTarget.value)}
+                onChange={(e) => {
+                  setMessage(e.currentTarget.value);
+                  if (deliveryStatus) setDeliveryStatus(null);
+                }}
               />
             </div>
+
+            {deliveryStatus && (
+              <div
+                role="status"
+                className={[
+                  'rounded-xl border px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2',
+                  deliveryStatus.type === 'success'
+                    ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'
+                    : 'border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200',
+                ].join(' ')}
+              >
+                <span>{deliveryStatus.text}</span>
+                {deliveryStatus.type === 'error' && (
+                  <a
+                    href={mailtoFallbackHref}
+                    className="inline-flex items-center gap-1 font-semibold underline hover:opacity-80 shrink-0"
+                  >
+                    Open Email App
+                  </a>
+                )}
+              </div>
+            )}
 
             <div className="flex items-center justify-end pt-1">
               <SubmitBtn disabled={!isFormFilled} />

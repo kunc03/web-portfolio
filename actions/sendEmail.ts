@@ -5,46 +5,71 @@ import { validateString, getErrorMessage } from '@/lib/utils';
 import { Resend } from 'resend';
 import ContactFormEmail from '@/email/contact-form-email';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const FALLBACK_PUBLIC_ERROR =
+  'Email service is temporarily unavailable. Please use Copy Email or email directly.';
 
 export const sendEmail = async (formData: FormData) => {
-  const senderEmail = formData.get('senderEmail');
-  const message = formData.get('message');
+  const rawEmail = formData.get('senderEmail');
+  const rawMessage = formData.get('message');
 
-  if (!validateString(senderEmail, 500)) {
+  if (typeof rawEmail !== 'string' || !validateString(rawEmail, 500) || !EMAIL_PATTERN.test(rawEmail.trim())) {
     return {
-      error: 'Invalid sender Email',
+      error: 'Please enter a valid email address.',
     };
   }
 
-  if (!validateString(message, 5000)) {
+  if (typeof rawMessage !== 'string' || !validateString(rawMessage, 5000) || rawMessage.trim().length < 2) {
     return {
-      error: 'Invalid message',
+      error: 'Please enter a valid message.',
     };
   }
 
-  let data;
+  const senderEmail = rawEmail.trim();
+  const message = rawMessage.trim();
+  const apiKey = (process.env.RESEND_API_KEY ?? '').trim();
+
+  if (!apiKey) {
+    console.error('[sendEmail] Missing RESEND_API_KEY environment variable.');
+    return {
+      error: FALLBACK_PUBLIC_ERROR,
+    };
+  }
+
+  const fromAddress =
+    process.env.RESEND_FROM_EMAIL?.trim() || 'MyPKunc Portfolio <onboarding@resend.dev>';
+  const toAddress =
+    process.env.CONTACT_TO_EMAIL?.trim() || 'baguskuncoro003@gmail.com';
+
   try {
-    await resend.emails.send({
-      from: '📬 MyPKunc <mypkunc@resend.dev>',
-      to: 'baguskuncoro003@gmail.com',
-      subject: 'Message from mypkunc',
-      reply_to: senderEmail as string,
-      
+    const resend = new Resend(apiKey);
+    const result = await resend.emails.send({
+      from: fromAddress,
+      to: toAddress,
+      subject: `Portfolio inquiry from ${senderEmail}`,
+      reply_to: senderEmail,
       react: React.createElement(ContactFormEmail, {
-        message: message as string,
-        senderEmail: senderEmail as string,
+        message,
+        senderEmail,
       }),
     });
-  } catch (error: unknown) {
+
+    if (result && typeof result === 'object' && 'error' in result && result.error) {
+      console.error('[sendEmail] Resend returned error:', result.error);
+      return {
+        error: FALLBACK_PUBLIC_ERROR,
+      };
+    }
+
     return {
-      error: getErrorMessage(error),
+      data: result,
+    };
+  } catch (error: unknown) {
+    console.error('[sendEmail] Delivery failed:', getErrorMessage(error));
+    return {
+      error: FALLBACK_PUBLIC_ERROR,
     };
   }
-
-  return {
-    data,
-  };
 };
 
 
