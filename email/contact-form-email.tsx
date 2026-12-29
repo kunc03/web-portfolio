@@ -9,7 +9,9 @@ import {
   Preview,
   Section,
   Text,
+  Img,
 } from '@react-email/components';
+import { getSiteUrl } from '@/lib/seo';
 
 type ContactFormEmailProps = {
   message: string;
@@ -17,6 +19,8 @@ type ContactFormEmailProps = {
 };
 
 export default function ContactFormEmail({ message, senderEmail }: ContactFormEmailProps) {
+  const siteUrl = getSiteUrl();
+  const brandLogoUrl = `${siteUrl}/brand-logo.png`;
   const receivedWib = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Jakarta',
     day: '2-digit',
@@ -61,39 +65,64 @@ export default function ContactFormEmail({ message, senderEmail }: ContactFormEm
               borderRadius: '0 0 16px 16px',
             }}
           >
-            <Text
-              style={{
-                display: 'inline-block',
-                margin: '0 0 12px 0',
-                padding: '4px 10px',
-                borderRadius: '9999px',
-                backgroundColor: '#e0f2fe',
-                color: '#0369a1',
-                fontSize: '11px',
-                fontWeight: 'bold',
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-              }}
-            >
-              MyPKunc Portfolio Inbox
-            </Text>
+            {/* Brand Logo Avatar + Header */}
+            <table role="presentation" cellPadding="0" cellSpacing="0" width="100%" style={{ marginBottom: '20px' }}>
+              <tbody>
+                <tr>
+                  <td width="60" valign="top" style={{ paddingRight: '14px' }}>
+                    <Img
+                      src={brandLogoUrl}
+                      alt="MyPKunc Logo"
+                      width="46"
+                      height="46"
+                      style={{
+                        display: 'block',
+                        borderRadius: '12px',
+                        border: '1px solid #e2e8f0',
+                      }}
+                    />
+                  </td>
+                  <td valign="middle">
+                    <Text
+                      style={{
+                        display: 'inline-block',
+                        margin: '0 0 8px 0',
+                        padding: '3px 10px',
+                        borderRadius: '9999px',
+                        backgroundColor: '#e0f2fe',
+                        color: '#0369a1',
+                        fontSize: '11px',
+                        fontWeight: 'bold',
+                        letterSpacing: '0.08em',
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      MyPKunc Portfolio Inbox
+                    </Text>
 
-            <Heading
-              style={{
-                fontSize: '22px',
-                fontWeight: 'bold',
-                color: '#0f172a',
-                margin: '0 0 8px 0',
-                lineHeight: '1.3',
-                letterSpacing: '-0.02em',
-              }}
-            >
-              New Contact Form Message
-            </Heading>
+                    <Heading
+                      style={{
+                        fontSize: '21px',
+                        fontWeight: 'bold',
+                        color: '#0f172a',
+                        margin: '0 0 4px 0',
+                        lineHeight: '1.25',
+                        letterSpacing: '-0.02em',
+                      }}
+                    >
+                      New Contact Form Message
+                    </Heading>
 
-            <Text style={{ fontSize: '13px', color: '#64748b', margin: '0 0 20px 0' }}>
-              Received on {receivedWib} WIB via mypkunc.vercel.app
-            </Text>
+                    <Text style={{ fontSize: '13px', color: '#64748b', margin: 0 }}>
+                      Received on {receivedWib} WIB via{' '}
+                      <a href={siteUrl} style={{ color: '#0284c7', textDecoration: 'none' }}>
+                        mypkunc.vercel.app
+                      </a>
+                    </Text>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
 
             {/* Sender Card */}
             <Section
